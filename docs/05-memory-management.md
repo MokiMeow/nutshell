@@ -98,6 +98,15 @@ frame range. The command leaves allocator state unchanged. It serves the same
 diagnostic purpose as [Linux's `/proc/buddyinfo`](https://docs.kernel.org/filesystems/proc.html),
 using contiguous runs from Nutshell's bitmap allocator.
 
+`pmm_alloc_aligned(count, alignment_frames)` finds the lowest contiguous
+free run whose start is aligned to a power of two in page frames. It accepts
+any nonzero frame count. `pmm_free_contiguous(address, count)` validates the
+entire range before marking any frame free. A range containing a free or
+reserved frame, an unaligned address, or an out-of-bounds frame leaves the
+allocator unchanged. The caller owns every frame it passes to the release
+API. Alignment follows the same bitmap-search principle as
+[Linux's aligned zero-area search](https://docs.kernel.org/next/core-api/kernel-api.html).
+
 ## What to demonstrate in the README
 
 - A `mem` shell command that prints total/used/free frames: proof the

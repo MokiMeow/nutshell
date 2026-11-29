@@ -145,6 +145,43 @@ static int test_fragmentation(void) {
     return 0;
 }
 
+static int test_aligned_allocations(void) {
+    begin_map();
+    size_t map = add_memory_map(2, 24);
+    set_entry(map, 0, TEST_BASE + PMM_PAGE_SIZE, 12 * PMM_PAGE_SIZE, 1);
+    set_entry(map, 1, TEST_BASE + 5 * PMM_PAGE_SIZE, PMM_PAGE_SIZE, 2);
+    finish_map();
+    CHECK(initialize());
+    uint64_t initial_free = pmm_get_stats().free_frames;
+
+    CHECK(pmm_alloc_aligned(0, 4) == 0);
+    CHECK(pmm_alloc_aligned(3, 0) == 0);
+    CHECK(pmm_alloc_aligned(3, 3) == 0);
+    CHECK(pmm_alloc_aligned(3, (size_t)-1) == 0);
+    CHECK(pmm_get_stats().free_frames == initial_free);
+
+    uintptr_t block = pmm_alloc_aligned(3, 4);
+    CHECK(block == TEST_BASE + 8 * PMM_PAGE_SIZE);
+    CHECK(block % (4 * PMM_PAGE_SIZE) == 0);
+    uintptr_t single = pmm_alloc_aligned(1, 4);
+    CHECK(single == TEST_BASE + 4 * PMM_PAGE_SIZE);
+    CHECK(pmm_alloc_aligned(2, 4) == 0);
+    CHECK(!pmm_free_contiguous(block + 1, 3));
+    CHECK(!pmm_free_contiguous(block, 0));
+    CHECK(!pmm_free_contiguous(block, 4));
+    CHECK(!pmm_free_contiguous(block, (size_t)-1));
+    CHECK(!pmm_free_contiguous(single, 2));
+    CHECK(pmm_get_stats().free_frames == initial_free - 4);
+
+    CHECK(pmm_free_contiguous(block, 3));
+    CHECK(!pmm_free_contiguous(block, 3));
+    CHECK(pmm_alloc_aligned(3, 4) == block);
+    CHECK(pmm_free_contiguous(block, 3));
+    CHECK(pmm_free_contiguous(single, 1));
+    CHECK(pmm_get_stats().free_frames == initial_free);
+    return 0;
+}
+
 static int test_reserved_ranges(void) {
     for (size_t order = 0; order < 2; order++) {
         size_t map;
@@ -369,6 +406,8 @@ int pmm_map_self_test(void) {
 
     if (result == 0)
         result = test_fragmentation();
+    if (result == 0)
+        result = test_aligned_allocations();
     if (result == 0)
         result = test_reserved_ranges();
     if (result == 0)

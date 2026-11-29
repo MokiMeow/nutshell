@@ -22,7 +22,11 @@ struct pmm_fragmentation {
 bool pmm_init(uintptr_t multiboot_info_address);
 uintptr_t pmm_alloc(void);
 uintptr_t pmm_alloc_contiguous(size_t count);
+/* Alignment is a nonzero power of two in frames. Zero means no fit. */
+uintptr_t pmm_alloc_aligned(size_t count, size_t alignment_frames);
 void pmm_free(uintptr_t frame);
+/* Release only if every frame in the nonempty range is currently allocated. */
+bool pmm_free_contiguous(uintptr_t first_frame, size_t count);
 struct pmm_stats pmm_get_stats(void);
 struct pmm_fragmentation pmm_get_fragmentation(void);
 bool pmm_self_test(void);
