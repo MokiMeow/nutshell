@@ -83,6 +83,9 @@ make test-interactive    # real PS/2 typing, editing, recovery, and fault tests
 ```
 
 You should see Nutshell boot into 64-bit long mode and print its banner.
+At the prompt, use `help` for commands, `memfrag` to inspect contiguous
+free frames, `irqstats` for interrupt counts, and `serialstats` for serial
+output drops.
 Serial output is mirrored to your terminal. See
 [docs/01-getting-started.md](docs/01-getting-started.md) for details, and
 [docs/09-testing-and-debugging.md](docs/09-testing-and-debugging.md) for the
