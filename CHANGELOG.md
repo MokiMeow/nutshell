@@ -22,6 +22,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - QEMU allocator tests at 16, 64 and 256 MiB of RAM, with retained serial logs.
 
 ### Changed
+- Skip fully occupied bitmap words in physical frame searches and preserve first-fit order.
 - Expanded the README with explicit host requirements and current kernel
   limitations, and standardized first-party Markdown punctuation.
 

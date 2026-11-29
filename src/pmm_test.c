@@ -182,6 +182,22 @@ static int test_aligned_allocations(void) {
     return 0;
 }
 
+static int test_bitmap_word_boundaries(void) {
+    begin_map();
+    size_t map = add_memory_map(2, 24);
+    set_entry(map, 0, TEST_BASE + 63 * PMM_PAGE_SIZE, 68 * PMM_PAGE_SIZE, 1);
+    set_entry(map, 1, TEST_BASE + 64 * PMM_PAGE_SIZE, 63 * PMM_PAGE_SIZE, 2);
+    finish_map();
+    CHECK(initialize());
+    CHECK(pmm_get_stats().free_frames == 5);
+    CHECK(pmm_alloc_aligned(2, 64) == TEST_BASE + 128 * PMM_PAGE_SIZE);
+    CHECK(pmm_alloc() == TEST_BASE + 63 * PMM_PAGE_SIZE);
+    CHECK(pmm_alloc() == TEST_BASE + 127 * PMM_PAGE_SIZE);
+    CHECK(pmm_alloc() == TEST_BASE + 130 * PMM_PAGE_SIZE);
+    CHECK(pmm_alloc() == 0);
+    return 0;
+}
+
 static int test_reserved_ranges(void) {
     for (size_t order = 0; order < 2; order++) {
         size_t map;
@@ -408,6 +424,8 @@ int pmm_map_self_test(void) {
         result = test_fragmentation();
     if (result == 0)
         result = test_aligned_allocations();
+    if (result == 0)
+        result = test_bitmap_word_boundaries();
     if (result == 0)
         result = test_reserved_ranges();
     if (result == 0)

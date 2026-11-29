@@ -114,6 +114,10 @@ allocator unchanged. The caller owns every frame it passes to the release
 API. Alignment follows the same bitmap-search principle as
 [Linux's aligned zero-area search](https://docs.kernel.org/next/core-api/kernel-api.html).
 
+The first-fit scan skips bitmap words whose 64 frames are all occupied. It
+still checks each candidate run and preserves first-fit ordering, including
+for runs straddling bitmap words and the last partial word.
+
 ## What to demonstrate in the README
 
 - A `mem` shell command that prints total/used/free frames: proof the

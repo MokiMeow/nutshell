@@ -295,6 +295,16 @@ uintptr_t pmm_alloc_contiguous(size_t count) {
     return pmm_alloc_aligned(count, 1);
 }
 
+static uint64_t skip_full_words(uint64_t start) {
+    while (start < frame_count) {
+        uint64_t word = start / BITMAP_WORD_BITS;
+        if (frame_bitmap[word] != UINT64_MAX)
+            return start;
+        start = (word + 1) * BITMAP_WORD_BITS;
+    }
+    return frame_count;
+}
+
 uintptr_t pmm_alloc_aligned(size_t count, size_t alignment_frames) {
     if (count == 0 || count > frame_count || alignment_frames == 0
             || alignment_frames > frame_count
@@ -302,7 +312,11 @@ uintptr_t pmm_alloc_aligned(size_t count, size_t alignment_frames) {
         return 0;
 
     uint64_t start = 0;
-    while (start <= frame_count - count) {
+    uint64_t max_start = frame_count - count;
+    while (start <= max_start) {
+        start = align_up(skip_full_words(start), alignment_frames);
+        if (start > max_start)
+            break;
         size_t available = 0;
 
         while (available < count && !frame_is_used(start + available))
