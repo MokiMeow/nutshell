@@ -158,6 +158,8 @@ for irq in 0 1; do
         END { exit !(count == 2 && last > first) }
     ' "$log" || fail "irqstats did not report a rising IRQ $irq count"
 done
+command_line serialstats
+wait_line 'serial dropped bytes: 0'
 
 # The 127-character line limit leaves 122 characters after "echo ".
 printf -v long_input '%150s' ''

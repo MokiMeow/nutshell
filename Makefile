@@ -102,9 +102,16 @@ $(HOST_PMM_TEST): $(HOST_PMM_SRC) include/pmm.h include/string.h
 		-fno-pie -no-pie -Iinclude -DKERNEL_TEST -DPMM_HOST_TEST \
 		$(HOST_PMM_SRC) -o $@
 
-test-host: $(HOST_PMM_TEST)
+$(BUILD)/host/serial-test: src/serial.c src/serial_test.c include/serial.h
+	mkdir -p $(@D)
+	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude -DSERIAL_HOST_TEST \
+		src/serial.c src/serial_test.c -o $@
+
+test-host: $(HOST_PMM_TEST) $(BUILD)/host/serial-test
 	$(HOST_PMM_TEST)
 	@echo "[ok] host-pmm-map"
+	$(BUILD)/host/serial-test
+	@echo "[ok] host-serial"
 
 test-interactive: $(ISO)
 	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh "$(ISO)" "$(BUILD)"

@@ -8,6 +8,7 @@
 #include "keyboard.h"
 #include "kprintf.h"
 #include "pmm.h"
+#include "serial.h"
 #include "shell.h"
 #include "string.h"
 #include "timer.h"
@@ -36,6 +37,7 @@ static void command_mem(int argument_count, char **arguments);
 static void command_memfrag(int argument_count, char **arguments);
 static void command_uptime(int argument_count, char **arguments);
 static void command_irqstats(int argument_count, char **arguments);
+static void command_serialstats(int argument_count, char **arguments);
 static void command_reboot(int argument_count, char **arguments);
 static void command_panic(int argument_count, char **arguments);
 
@@ -47,6 +49,7 @@ static const struct shell_command commands[] = {
     { "memfrag", "show contiguous free frames and frame ownership", command_memfrag },
     { "uptime", "show seconds since timer start", command_uptime },
     { "irqstats", "show hardware interrupt counts", command_irqstats },
+    { "serialstats", "show dropped serial bytes", command_serialstats },
     { "reboot", "reset through the PS/2 controller", command_reboot },
     { "panic", "trigger a divide-error fault report", command_panic },
 };
@@ -117,6 +120,14 @@ static void command_irqstats(int argument_count, char **arguments) {
     (void)arguments;
     for (unsigned int irq = 0; irq < IRQ_COUNT; irq++)
         kprintf("irq %u: %s\n", irq, utoa(irq_delivery_count(irq), count, 10));
+}
+
+static void command_serialstats(int argument_count, char **arguments) {
+    char count[sizeof("18446744073709551615")];
+
+    (void)argument_count;
+    (void)arguments;
+    kprintf("serial dropped bytes: %s\n", utoa(serial_dropped_bytes(), count, 10));
 }
 
 static void command_reboot(int argument_count, char **arguments) {

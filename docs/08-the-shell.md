@@ -32,6 +32,7 @@ loop:
 | `memfrag` | Show contiguous free runs and allocated versus reserved frames. |
 | `uptime` | Show timer ticks / seconds since boot (from M3). |
 | `irqstats` | List delivery counters for PIC lines 0 to 15. |
+| `serialstats` | Show COM1 bytes dropped after the transmit-ready wait expired. |
 | `reboot` | Reboot the machine (8042 pulse or triple-fault). |
 | `panic` | Deliberately trigger a fault: proves the exception handlers. |
 

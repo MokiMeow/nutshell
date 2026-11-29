@@ -7,6 +7,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Bound COM1 transmit waits and report dropped bytes with `serialstats`.
 - Resize kernel heap allocations with `krealloc` while preserving data on failure.
 - Aligned contiguous frame allocation and all-or-nothing range release.
 - The `memfrag` shell command reports contiguous free runs and frame ownership.

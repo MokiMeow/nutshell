@@ -11,6 +11,13 @@ to capture, scroll, and grep. **Log liberally to serial**, especially in
 interrupt handlers and during bring-up. CI relies on it too
 (`.github/workflows/ci.yml` greps the serial log for the boot banner).
 
+COM1 polls for transmit readiness for a bounded number of attempts. When a
+byte times out, subsequent bytes each check readiness once until the UART
+recovers. VGA output continues in either case. The `serialstats` shell command
+reports dropped serial bytes, and `make test-host` checks timeout and recovery
+with simulated port I/O. The [Linux 8250 driver](https://raw.githubusercontent.com/torvalds/linux/master/drivers/tty/serial/8250/8250_port.c)
+also bounds its transmit-ready wait.
+
 ## GDB source-level debugging
 
 QEMU has a built-in GDB stub. Start the kernel halted:
