@@ -107,11 +107,18 @@ $(BUILD)/host/serial-test: src/serial.c src/serial_test.c include/serial.h
 	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude -DSERIAL_HOST_TEST \
 		src/serial.c src/serial_test.c -o $@
 
-test-host: $(HOST_PMM_TEST) $(BUILD)/host/serial-test
+$(BUILD)/host/pic-test: src/pic.c src/isr.c src/pic_test.c include/pic.h include/isr.h include/kprintf.h
+	mkdir -p $(@D)
+	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude -DPIC_HOST_TEST \
+		src/pic.c src/isr.c src/pic_test.c -o $@
+
+test-host: $(HOST_PMM_TEST) $(BUILD)/host/serial-test $(BUILD)/host/pic-test
 	$(HOST_PMM_TEST)
 	@echo "[ok] host-pmm-map"
 	$(BUILD)/host/serial-test
 	@echo "[ok] host-serial"
+	$(BUILD)/host/pic-test
+	@echo "[ok] host-pic"
 
 test-interactive: $(ISO)
 	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh "$(ISO)" "$(BUILD)"

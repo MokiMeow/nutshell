@@ -10,6 +10,7 @@
 static irq_callback_t irq_callbacks[IRQ_COUNT];
 /* Single-core dispatch writes these counters with interrupts masked. */
 static volatile uint64_t irq_deliveries[IRQ_COUNT];
+static volatile uint64_t spurious_deliveries[IRQ_COUNT];
 
 void irq_register_handler(uint8_t irq, irq_callback_t callback) {
     if (irq < IRQ_COUNT)
@@ -18,6 +19,10 @@ void irq_register_handler(uint8_t irq, irq_callback_t callback) {
 
 uint64_t irq_delivery_count(uint8_t irq) {
     return irq < IRQ_COUNT ? irq_deliveries[irq] : 0;
+}
+
+uint64_t irq_spurious_count(uint8_t irq) {
+    return irq < IRQ_COUNT ? spurious_deliveries[irq] : 0;
 }
 
 void isr_handler(struct interrupt_frame *frame) {
@@ -38,6 +43,10 @@ void irq_handler(struct interrupt_frame *frame) {
 
     if (irq >= IRQ_COUNT)
         return;
+    if (pic_handle_spurious_irq(irq)) {
+        spurious_deliveries[irq]++;
+        return;
+    }
     irq_deliveries[irq]++;
     if (irq_callbacks[irq] != NULL)
         irq_callbacks[irq](frame);

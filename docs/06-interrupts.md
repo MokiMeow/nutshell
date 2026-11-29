@@ -56,6 +56,13 @@ line. The dispatcher increments a line's counter before calling its device
 handler. Run the command twice from the keyboard to observe IRQ 0 (PIT) and IRQ
 1 (PS/2) advance.
 
+The PIC can deliver IRQ 7 or IRQ 15 even when the corresponding line never
+entered service. The dispatcher checks the PIC in-service bit for those two
+lines, counts spurious deliveries separately, and skips the device callback.
+A spurious IRQ 7 requires no acknowledgement. A spurious IRQ 15 acknowledges
+only the master's cascade line. `make test-host` simulates each case and
+`irqstats` displays both counters.
+
 ## Sequence, once wired up
 
 ```

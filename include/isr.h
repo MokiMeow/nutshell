@@ -33,4 +33,5 @@ void isr_handler(struct interrupt_frame *frame);
 void irq_handler(struct interrupt_frame *frame);
 void irq_register_handler(uint8_t irq, irq_callback_t callback);
 uint64_t irq_delivery_count(uint8_t irq);
+uint64_t irq_spurious_count(uint8_t irq);
 void isr_trigger_divide_error(void);

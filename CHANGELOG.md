@@ -26,6 +26,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   limitations, and standardized first-party Markdown punctuation.
 
 ### Fixed
+- Handle and report spurious PIC IRQ 7 and IRQ 15 without invoking device callbacks.
 - Explicitly target the baseline x86-64 ISA instead of inheriting a newer host
   compiler default. This prevents pre-IDT faults on generic QEMU CPUs when
   building with Ubuntu 26.04's x86-64-v3 toolchain.

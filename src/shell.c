@@ -7,6 +7,7 @@
 #include "isr.h"
 #include "keyboard.h"
 #include "kprintf.h"
+#include "pic.h"
 #include "pmm.h"
 #include "serial.h"
 #include "shell.h"
@@ -120,6 +121,10 @@ static void command_irqstats(int argument_count, char **arguments) {
     (void)arguments;
     for (unsigned int irq = 0; irq < IRQ_COUNT; irq++)
         kprintf("irq %u: %s\n", irq, utoa(irq_delivery_count(irq), count, 10));
+    kprintf("spurious irq 7: %s\n",
+            utoa(irq_spurious_count(PIC_MASTER_SPURIOUS_IRQ), count, 10));
+    kprintf("spurious irq 15: %s\n",
+            utoa(irq_spurious_count(PIC_SLAVE_SPURIOUS_IRQ), count, 10));
 }
 
 static void command_serialstats(int argument_count, char **arguments) {

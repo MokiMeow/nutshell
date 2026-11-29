@@ -158,6 +158,10 @@ for irq in 0 1; do
         END { exit !(count == 2 && last > first) }
     ' "$log" || fail "irqstats did not report a rising IRQ $irq count"
 done
+for irq in 7 15; do
+    tr -d '\r' < "$log" | grep -E "^spurious irq $irq: [0-9]+$" > /dev/null ||
+        fail "irqstats did not report spurious IRQ $irq"
+done
 command_line serialstats
 wait_line 'serial dropped bytes: 0'
 
