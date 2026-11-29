@@ -54,6 +54,9 @@ jobs:
           xorriso -version
           qemu-system-x86_64 --version
 
+      - name: Verify failed packaging preserves prior ISO files
+        run: sh tests/test-iso-packaging.sh
+
       - name: Build ISO
         run: |
           SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)

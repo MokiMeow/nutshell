@@ -106,6 +106,7 @@ ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The build
 and boot workflow uses the commit time and compares both images. Its logs
 artifact includes `SHA256SUMS` and `iso-build-info.txt` so a rebuild can
 check the recorded inputs and hashes.
+The build replaces an existing ISO only after the packager succeeds.
 
 ```sh
 export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
