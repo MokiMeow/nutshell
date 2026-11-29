@@ -116,6 +116,20 @@ cmp build/repro-a/nutshell.iso build/repro-b/nutshell.iso
 cmp build/repro-a/nutshell-test.iso build/repro-b/nutshell-test.iso
 ```
 
+### Test the Nutvisor boot handoff
+
+Run these commands from Nutshell with the updated Nutvisor checkout beside
+it. The test boots the Nutshell self-test ELF through Nutvisor's exported
+Multiboot2 state in QEMU TCG.
+
+```sh
+make build/test/kernel.bin
+make -C ../nutvisor test-nutshell-handoff
+```
+
+Nutvisor's `docs/12-nutshell-handoff.md` describes the boot state, recorded
+artifacts, and the remaining KVM integration work.
+
 ## Status
 
 Nutshell **v1.0.0 is complete**. The kernel boots to `nutshell> `, all built-in
