@@ -48,6 +48,7 @@ jobs:
         run: |
           gcc --version
           gcc -Q --help=target | grep -E 'march=|mtune=|mbmi'
+          ld --version
           nasm -v
           grub-mkrescue --version
           xorriso -version
@@ -66,7 +67,14 @@ jobs:
           make BUILD=build/repro iso test-iso
           cmp build/nutshell.iso build/repro/nutshell.iso
           cmp build/nutshell-test.iso build/repro/nutshell-test.iso
-          sha256sum build/nutshell.iso build/nutshell-test.iso
+          (cd build && sha256sum nutshell.iso nutshell-test.iso) | tee build/SHA256SUMS
+          {
+            printf 'source_revision=%s\n' "$(git rev-parse HEAD)"
+            printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+            printf 'architecture=%s\n' "$(dpkg --print-architecture)"
+            printf 'gcc_version=%s\n' "$(gcc -dumpfullversion)"
+            dpkg-query -W gcc binutils make nasm grub-common grub-pc-bin xorriso
+          } | tee build/iso-build-info.txt
 
       - name: Smoke-boot in QEMU and check serial output
         run: |
@@ -121,3 +129,5 @@ jobs:
             build/interactive-*.log
             build/isa-baseline/selftest-*.log
             build/kernel.disassembly
+            build/SHA256SUMS
+            build/iso-build-info.txt

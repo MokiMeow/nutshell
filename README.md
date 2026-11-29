@@ -100,7 +100,9 @@ use QEMU serial output as their source of truth.
 To reproduce the release and test ISO bytes, use the same source revision
 and BIOS toolchain in two fresh build directories. `SOURCE_DATE_EPOCH` fixes the
 ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The build
-and boot workflow uses the commit time and compares both images.
+and boot workflow uses the commit time and compares both images. Its logs
+artifact includes `SHA256SUMS` and `iso-build-info.txt` so a rebuild can
+check the recorded inputs and hashes.
 
 ```sh
 export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
