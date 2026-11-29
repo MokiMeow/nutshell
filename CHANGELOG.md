@@ -7,6 +7,11 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Bound COM1 transmit waits and report dropped bytes with `serialstats`.
+- Resize kernel heap allocations with `krealloc` while preserving data on failure.
+- Aligned contiguous frame allocation and all-or-nothing range release.
+- The `memfrag` shell command reports contiguous free runs and frame ownership.
+- The `irqstats` shell command shows delivery counts for all 16 PIC lines.
 - A headless `make test-interactive` runner that drives real PS/2 input through
   echo, Shift symbols, editing, command recovery, overflow and panic diagnostics.
 - A boot ABI regression that deliberately sets the direction flag before entry
@@ -17,10 +22,12 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - QEMU allocator tests at 16, 64 and 256 MiB of RAM, with retained serial logs.
 
 ### Changed
+- Skip fully occupied bitmap words in physical frame searches and preserve first-fit order.
 - Expanded the README with explicit host requirements and current kernel
   limitations, and standardized first-party Markdown punctuation.
 
 ### Fixed
+- Handle and report spurious PIC IRQ 7 and IRQ 15 without invoking device callbacks.
 - Explicitly target the baseline x86-64 ISA instead of inheriting a newer host
   compiler default. This prevents pre-IDT faults on generic QEMU CPUs when
   building with Ubuntu 26.04's x86-64-v3 toolchain.

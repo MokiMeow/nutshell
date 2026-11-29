@@ -78,11 +78,14 @@ can report the vector and register state instead of silently rebooting.
 ./scripts/setup-wsl.sh   # one-time: nasm, gcc, binutils, grub, qemu
 make run                 # build the ISO and boot Nutshell in QEMU
 make test                # run PMM, heap, and scripted-shell tests in QEMU
-make test-host           # fast memory-map regressions, GCC only
+make test-host           # fast memory-map, serial, and PIC regressions, GCC only
 make test-interactive    # real PS/2 typing, editing, recovery, and fault tests
 ```
 
 You should see Nutshell boot into 64-bit long mode and print its banner.
+At the prompt, use `help` for commands, `memfrag` to inspect contiguous
+free frames, `irqstats` for interrupt counts, and `serialstats` for serial
+output drops.
 Serial output is mirrored to your terminal. See
 [docs/01-getting-started.md](docs/01-getting-started.md) for details, and
 [docs/09-testing-and-debugging.md](docs/09-testing-and-debugging.md) for the
@@ -94,6 +97,44 @@ Nutshell builds on Ubuntu or WSL2 with `nasm`, GCC, GNU binutils, `make`,
 `xorriso`, GRUB rescue tools, `mtools`, and `qemu-system-x86_64`. The host must
 be x86-64. No graphical display is required: the build and self-test workflows
 use QEMU serial output as their source of truth.
+
+### Reproducible BIOS ISOs
+
+To reproduce the release and test ISO bytes, use the same source revision
+and BIOS toolchain in two fresh build directories. `SOURCE_DATE_EPOCH` fixes the
+ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The Make
+targets select `/usr/lib/grub/i386-pc` explicitly so installed EFI modules
+cannot change the BIOS image. Set `GRUB_BIOS_DIR` if your BIOS modules live
+elsewhere. The build and boot workflow uses the commit time and compares
+both images. Find its `kernel-serial-logs` artifact on the `build` workflow run
+for the commit under Actions. The workflow runs on pushes to `main` and pull
+requests targeting `main`. While retained, the artifact supplies serial logs,
+`SHA256SUMS`, and `iso-build-info.txt` for checking a local rebuild. Build the
+ISOs locally to obtain the images. If the comparison fails, the
+`iso-reproducibility-diagnostics` artifact preserves both image pairs.
+The build replaces an existing ISO only after the packager succeeds.
+
+```sh
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+make iso test-iso BUILD=build/repro-a
+make iso test-iso BUILD=build/repro-b
+cmp build/repro-a/nutshell.iso build/repro-b/nutshell.iso
+cmp build/repro-a/nutshell-test.iso build/repro-b/nutshell-test.iso
+```
+
+### Test the Nutvisor boot handoff
+
+Run these commands from Nutshell with the updated Nutvisor checkout beside
+it. The test boots the Nutshell self-test ELF through Nutvisor's exported
+Multiboot2 state in QEMU TCG.
+
+```sh
+make build/test/kernel.bin
+make -C ../nutvisor test-nutshell-handoff
+```
+
+See `docs/12-nutshell-handoff.md` in the Nutvisor checkout for prerequisites,
+artifact verification, and commands for checkout paths containing spaces.
 
 ## Status
 

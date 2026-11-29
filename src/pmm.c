@@ -292,10 +292,31 @@ uintptr_t pmm_alloc(void) {
 }
 
 uintptr_t pmm_alloc_contiguous(size_t count) {
-    if (count == 0 || count > frame_count)
+    return pmm_alloc_aligned(count, 1);
+}
+
+static uint64_t skip_full_words(uint64_t start) {
+    while (start < frame_count) {
+        uint64_t word = start / BITMAP_WORD_BITS;
+        if (frame_bitmap[word] != UINT64_MAX)
+            return start;
+        start = (word + 1) * BITMAP_WORD_BITS;
+    }
+    return frame_count;
+}
+
+uintptr_t pmm_alloc_aligned(size_t count, size_t alignment_frames) {
+    if (count == 0 || count > frame_count || alignment_frames == 0
+            || alignment_frames > frame_count
+            || (alignment_frames & (alignment_frames - 1)) != 0)
         return 0;
 
-    for (uint64_t start = 0; start + count <= frame_count; start++) {
+    uint64_t start = 0;
+    uint64_t max_start = frame_count - count;
+    while (start <= max_start) {
+        start = align_up(skip_full_words(start), alignment_frames);
+        if (start > max_start)
+            break;
         size_t available = 0;
 
         while (available < count && !frame_is_used(start + available))
@@ -307,23 +328,32 @@ uintptr_t pmm_alloc_contiguous(size_t count) {
             }
             return start * PMM_PAGE_SIZE;
         }
-        start += available;
+        /* Every start through the occupied frame would overlap it. */
+        start = align_up(start + available + 1, alignment_frames);
     }
 
     return 0;
 }
 
 void pmm_free(uintptr_t frame) {
-    uint64_t frame_number;
+    (void)pmm_free_contiguous(frame, 1);
+}
 
-    if (frame % PMM_PAGE_SIZE != 0)
-        return;
-    frame_number = frame / PMM_PAGE_SIZE;
-    if (frame_number >= frame_count || !frame_is_allocated(frame_number))
-        return;
+bool pmm_free_contiguous(uintptr_t first_frame, size_t count) {
+    uint64_t frame = first_frame / PMM_PAGE_SIZE;
+    if (first_frame % PMM_PAGE_SIZE != 0 || count == 0 || frame >= frame_count
+            || count > frame_count - frame)
+        return false;
 
-    mark_frame_unallocated(frame_number);
-    mark_frame_free(frame_number);
+    for (size_t offset = 0; offset < count; offset++) {
+        if (!frame_is_allocated(frame + offset))
+            return false;
+    }
+    for (size_t offset = 0; offset < count; offset++) {
+        mark_frame_unallocated(frame + offset);
+        mark_frame_free(frame + offset);
+    }
+    return true;
 }
 
 struct pmm_stats pmm_get_stats(void) {
@@ -333,6 +363,27 @@ struct pmm_stats pmm_get_stats(void) {
         .free_frames = frame_count - used_frame_count,
     };
 
+    return stats;
+}
+
+struct pmm_fragmentation pmm_get_fragmentation(void) {
+    struct pmm_fragmentation stats = {0};
+    uint64_t free_run = 0;
+
+    for (uint64_t frame = 0; frame < frame_count; frame++) {
+        if (frame_is_used(frame)) {
+            free_run = 0;
+            if (frame_is_allocated(frame))
+                stats.allocated_frames++;
+            continue;
+        }
+        if (free_run == 0)
+            stats.free_runs++;
+        free_run++;
+        if (free_run > stats.largest_free_run)
+            stats.largest_free_run = free_run;
+    }
+    stats.reserved_frames = used_frame_count - stats.allocated_frames;
     return stats;
 }
 

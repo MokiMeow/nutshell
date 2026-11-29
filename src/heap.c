@@ -122,6 +122,41 @@ void kfree(void *pointer) {
     }
 }
 
+void *krealloc(void *pointer, size_t size) {
+    if (pointer == NULL)
+        return kmalloc(size);
+    struct heap_block *block = find_block(pointer);
+    if (block == NULL || block->free)
+        return NULL;
+    if (size == 0) {
+        kfree(pointer);
+        return NULL;
+    }
+    if (size > heap_capacity)
+        return NULL;
+
+    size_t prior_size = block->size;
+    size_t requested_size = align_size(size);
+    if (requested_size <= prior_size) {
+        split_block(block, requested_size);
+        if (block->size != prior_size)
+            merge_with_next(block->next);
+    } else if (block->next != NULL && block->next->free
+            && prior_size + sizeof(*block) + block->next->size >= requested_size) {
+        merge_with_next(block);
+        split_block(block, requested_size);
+    } else {
+        void *replacement = kmalloc(size);
+        if (replacement == NULL)
+            return NULL;
+        memcpy(replacement, pointer, prior_size);
+        kfree(pointer);
+        return replacement;
+    }
+    heap_used = heap_used - prior_size + block->size;
+    return pointer;
+}
+
 struct memory_stats mem_stats(void) {
     struct pmm_stats physical = pmm_get_stats();
     struct memory_stats stats = {
@@ -133,6 +168,34 @@ struct memory_stats mem_stats(void) {
     };
 
     return stats;
+}
+
+static bool resize_self_test(void) {
+    uint8_t *first = krealloc(NULL, 48);
+    uint8_t *adjacent = kmalloc(64);
+    uint8_t *guard = kmalloc(32);
+    if (first == NULL || adjacent == NULL || guard == NULL)
+        return false;
+    memset(first, 0xa5, 48);
+    memset(guard, 0x5a, 32);
+
+    kfree(adjacent);
+    if (krealloc(first, 112) != first || krealloc(first, 32) != first)
+        return false;
+    if (krealloc(first + 1, 512) != NULL || krealloc(first, heap_capacity) != NULL)
+        return false;
+
+    uint8_t *moved = krealloc(first, 256);
+    if (moved == NULL || moved == first)
+        return false;
+    for (size_t i = 0; i < 32; i++) {
+        if (moved[i] != 0xa5 || guard[i] != 0x5a)
+            return false;
+    }
+    if (krealloc(moved, 0) != NULL)
+        return false;
+    kfree(guard);
+    return true;
 }
 
 bool heap_self_test(void) {
@@ -173,7 +236,7 @@ bool heap_self_test(void) {
     for (size_t i = 0; i < HEAP_SELF_TEST_ALLOCATION_COUNT / 2; i++)
         kfree(replacements[i]);
 
-    return heap_used == 0 && first_block->free
+    return resize_self_test() && heap_used == 0 && first_block->free
         && first_block->previous == NULL && first_block->next == NULL
         && first_block->size == heap_capacity - sizeof(*first_block);
 }

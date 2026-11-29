@@ -19,7 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Run optimized allocator regressions and tag mutations
         run: make test-host
       - name: Run address and undefined-behavior sanitizers
@@ -31,7 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Install toolchain
         timeout-minutes: 5
@@ -44,14 +48,58 @@ jobs:
         run: |
           gcc --version
           gcc -Q --help=target | grep -E 'march=|mtune=|mbmi'
+          ld --version
           nasm -v
           grub-mkrescue --version
+          xorriso -version
           qemu-system-x86_64 --version
+
+      - name: Verify failed packaging preserves prior ISO files
+        run: sh tests/test-iso-packaging.sh
 
       - name: Build ISO
         run: |
-          make clean && make iso
+          SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH
+          echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH" >> "$GITHUB_ENV"
+          make clean && make iso test-iso
           objdump -d build/kernel.bin > build/kernel.disassembly
+
+      - name: Compare ISO bytes across independent build directories
+        id: iso_compare
+        shell: bash
+        run: |
+          make BUILD=build/repro iso test-iso
+          (cd build && sha256sum nutshell.iso nutshell-test.iso) | tee build/SHA256SUMS
+          {
+            printf 'source_revision=%s\n' "$(git rev-parse HEAD)"
+            printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+            printf 'architecture=%s\n' "$(dpkg --print-architecture)"
+            printf 'gcc_version=%s\n' "$(gcc -dumpfullversion)"
+            dpkg-query -W gcc binutils make nasm grub-common grub-pc-bin xorriso
+            printf 'installed_grub_platforms:\n'
+            ls -1 /usr/lib/grub
+            printf 'kernel_and_iso_pair_sha256:\n'
+            sha256sum build/{,repro/}{kernel.bin,test/kernel.bin,nutshell.iso,nutshell-test.iso}
+          } | tee build/iso-build-info.txt
+          different=0
+          cmp build/kernel.bin build/repro/kernel.bin || different=1
+          cmp build/test/kernel.bin build/repro/test/kernel.bin || different=1
+          cmp build/nutshell.iso build/repro/nutshell.iso || different=1
+          cmp build/nutshell-test.iso build/repro/nutshell-test.iso || different=1
+          test "$different" -eq 0
+
+      - name: Preserve images for a failed reproducibility comparison
+        if: failure() && steps.iso_compare.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: iso-reproducibility-diagnostics
+          path: |
+            build/nutshell.iso
+            build/nutshell-test.iso
+            build/repro/nutshell.iso
+            build/repro/nutshell-test.iso
+          retention-days: 7
 
       - name: Smoke-boot in QEMU and check serial output
         run: |
@@ -86,6 +134,7 @@ jobs:
           for memory in 16M 64M 256M; do
             make test QEMU_MEMORY="$memory"
             cp build/selftest-serial.log "build/selftest-${memory}.log"
+            cp build/selftest-qemu.log "build/selftest-qemu-${memory}.log"
           done
 
       - name: Exercise the real PS/2 shell and fault diagnostic
@@ -96,11 +145,14 @@ jobs:
 
       - name: Preserve boot and self-test logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: kernel-serial-logs
           path: |
             serial.log
             build/selftest-*.log
             build/interactive-*.log
+            build/isa-baseline/selftest-*.log
             build/kernel.disassembly
+            build/SHA256SUMS
+            build/iso-build-info.txt

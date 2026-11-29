@@ -13,6 +13,7 @@ NASM          := nasm
 QEMU          := qemu-system-x86_64
 QEMU_MEMORY   ?= 128M
 GRUB_MKRESCUE := grub-mkrescue
+GRUB_BIOS_DIR ?= /usr/lib/grub/i386-pc
 HOST_CC       ?= gcc
 HOST_CFLAGS   ?= -O2 -g -Wall -Wextra -Werror
 
@@ -77,22 +78,22 @@ $(TEST_BUILD):
 
 iso: $(ISO)
 
-$(ISO): $(KERNEL) grub/grub.cfg
+$(ISO): $(KERNEL) grub/grub.cfg scripts/package-iso.sh Makefile
 	mkdir -p $(ISO_DIR)/boot/grub
 	cp $(KERNEL) $(ISO_DIR)/boot/kernel.bin
 	cp grub/grub.cfg $(ISO_DIR)/boot/grub/grub.cfg
-	$(GRUB_MKRESCUE) -o $(ISO) $(ISO_DIR) 2>/dev/null
+	sh scripts/package-iso.sh "$(ISO)" "$(ISO_DIR)" $(GRUB_MKRESCUE) --directory="$(GRUB_BIOS_DIR)"
 
 test-iso: $(TEST_ISO)
 
-$(TEST_ISO): $(TEST_KERNEL) grub/grub.cfg
+$(TEST_ISO): $(TEST_KERNEL) grub/grub.cfg scripts/package-iso.sh Makefile
 	mkdir -p $(TEST_ISO_DIR)/boot/grub
 	cp $(TEST_KERNEL) $(TEST_ISO_DIR)/boot/kernel.bin
 	cp grub/grub.cfg $(TEST_ISO_DIR)/boot/grub/grub.cfg
-	$(GRUB_MKRESCUE) -o $(TEST_ISO) $(TEST_ISO_DIR) 2>/dev/null
+	sh scripts/package-iso.sh "$(TEST_ISO)" "$(TEST_ISO_DIR)" $(GRUB_MKRESCUE) --directory="$(GRUB_BIOS_DIR)"
 
 test: $(TEST_ISO)
-	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-selftest.sh $(TEST_ISO)
+	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-selftest.sh "$(TEST_ISO)" "$(BUILD)"
 
 # The same synthetic maps run inside QEMU before the real boot map is loaded.
 # Non-PIE keeps the fixture below the kernel's 1-GiB identity-map boundary.
@@ -102,12 +103,26 @@ $(HOST_PMM_TEST): $(HOST_PMM_SRC) include/pmm.h include/string.h
 		-fno-pie -no-pie -Iinclude -DKERNEL_TEST -DPMM_HOST_TEST \
 		$(HOST_PMM_SRC) -o $@
 
-test-host: $(HOST_PMM_TEST)
+$(BUILD)/host/serial-test: src/serial.c src/serial_test.c include/serial.h
+	mkdir -p $(@D)
+	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude -DSERIAL_HOST_TEST \
+		src/serial.c src/serial_test.c -o $@
+
+$(BUILD)/host/pic-test: src/pic.c src/isr.c src/pic_test.c include/pic.h include/isr.h include/kprintf.h
+	mkdir -p $(@D)
+	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude -DPIC_HOST_TEST \
+		src/pic.c src/isr.c src/pic_test.c -o $@
+
+test-host: $(HOST_PMM_TEST) $(BUILD)/host/serial-test $(BUILD)/host/pic-test
 	$(HOST_PMM_TEST)
 	@echo "[ok] host-pmm-map"
+	$(BUILD)/host/serial-test
+	@echo "[ok] host-serial"
+	$(BUILD)/host/pic-test
+	@echo "[ok] host-pic"
 
 test-interactive: $(ISO)
-	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh $(ISO)
+	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh "$(ISO)" "$(BUILD)"
 
 # Boot the kernel. Serial output is mirrored to your terminal.
 run: $(ISO)

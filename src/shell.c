@@ -7,6 +7,9 @@
 #include "isr.h"
 #include "keyboard.h"
 #include "kprintf.h"
+#include "pic.h"
+#include "pmm.h"
+#include "serial.h"
 #include "shell.h"
 #include "string.h"
 #include "timer.h"
@@ -32,7 +35,10 @@ static void command_help(int argument_count, char **arguments);
 static void command_echo(int argument_count, char **arguments);
 static void command_clear(int argument_count, char **arguments);
 static void command_mem(int argument_count, char **arguments);
+static void command_memfrag(int argument_count, char **arguments);
 static void command_uptime(int argument_count, char **arguments);
+static void command_irqstats(int argument_count, char **arguments);
+static void command_serialstats(int argument_count, char **arguments);
 static void command_reboot(int argument_count, char **arguments);
 static void command_panic(int argument_count, char **arguments);
 
@@ -41,7 +47,10 @@ static const struct shell_command commands[] = {
     { "echo", "print arguments", command_echo },
     { "clear", "clear the VGA display", command_clear },
     { "mem", "show physical and heap memory usage", command_mem },
+    { "memfrag", "show contiguous free frames and frame ownership", command_memfrag },
     { "uptime", "show seconds since timer start", command_uptime },
+    { "irqstats", "show hardware interrupt counts", command_irqstats },
+    { "serialstats", "show dropped serial bytes", command_serialstats },
     { "reboot", "reset through the PS/2 controller", command_reboot },
     { "panic", "trigger a divide-error fault report", command_panic },
 };
@@ -84,12 +93,46 @@ static void command_mem(int argument_count, char **arguments) {
             (unsigned int)stats.heap_capacity);
 }
 
+static void command_memfrag(int argument_count, char **arguments) {
+    struct pmm_fragmentation stats = pmm_get_fragmentation();
+
+    (void)argument_count;
+    (void)arguments;
+    kprintf("free runs: %u, largest: %u frames\n",
+            (unsigned int)stats.free_runs,
+            (unsigned int)stats.largest_free_run);
+    kprintf("frame ownership: allocated=%u reserved=%u\n",
+            (unsigned int)stats.allocated_frames,
+            (unsigned int)stats.reserved_frames);
+}
+
 static void command_uptime(int argument_count, char **arguments) {
     uint64_t seconds = timer_ticks() / TIMER_FREQUENCY_HZ;
 
     (void)argument_count;
     (void)arguments;
     kprintf("uptime: %u seconds\n", (unsigned int)seconds);
+}
+
+static void command_irqstats(int argument_count, char **arguments) {
+    char count[sizeof("18446744073709551615")];
+
+    (void)argument_count;
+    (void)arguments;
+    for (unsigned int irq = 0; irq < IRQ_COUNT; irq++)
+        kprintf("irq %u: %s\n", irq, utoa(irq_delivery_count(irq), count, 10));
+    kprintf("spurious irq 7: %s\n",
+            utoa(irq_spurious_count(PIC_MASTER_SPURIOUS_IRQ), count, 10));
+    kprintf("spurious irq 15: %s\n",
+            utoa(irq_spurious_count(PIC_SLAVE_SPURIOUS_IRQ), count, 10));
+}
+
+static void command_serialstats(int argument_count, char **arguments) {
+    char count[sizeof("18446744073709551615")];
+
+    (void)argument_count;
+    (void)arguments;
+    kprintf("serial dropped bytes: %s\n", utoa(serial_dropped_bytes(), count, 10));
 }
 
 static void command_reboot(int argument_count, char **arguments) {

@@ -90,6 +90,34 @@ useful; freeing merges adjacent blocks in both directions. The boot self-test
 mixes allocations and frees, verifies live payload contents, and checks that
 the arena coalesces back into one block.
 
+`krealloc(pointer, size)` shrinks or grows in place when the neighboring
+free block permits it. Otherwise it allocates a replacement before copying
+the payload and freeing the old allocation. An unsuccessful resize leaves
+the original allocation intact. A null pointer requests allocation. A
+zero size frees a live allocation. This follows the failure behavior of
+[OpenBSD's `realloc`](https://man.openbsd.org/realloc.3).
+
+`memfrag` scans the existing frame bitmaps on demand. Its largest run is the
+maximum number of contiguous frames the PMM could currently allocate. The
+allocated count includes the kernel heap's frames. The reserved count includes
+firmware ranges, address holes, and boot reservations within the tracked
+frame range. The command leaves allocator state unchanged. It serves the same
+diagnostic purpose as [Linux's `/proc/buddyinfo`](https://docs.kernel.org/filesystems/proc.html),
+using contiguous runs from Nutshell's bitmap allocator.
+
+`pmm_alloc_aligned(count, alignment_frames)` finds the lowest contiguous
+free run whose start is aligned to a power of two in page frames. It accepts
+any nonzero frame count. `pmm_free_contiguous(address, count)` validates the
+entire range before marking any frame free. A range containing a free or
+reserved frame, an unaligned address, or an out-of-bounds frame leaves the
+allocator unchanged. The caller owns every frame it passes to the release
+API. Alignment follows the same bitmap-search principle as
+[Linux's aligned zero-area search](https://docs.kernel.org/next/core-api/kernel-api.html).
+
+The first-fit scan skips bitmap words whose 64 frames are all occupied. It
+still checks each candidate run and preserves first-fit ordering, including
+for runs straddling bitmap words and the last partial word.
+
 ## What to demonstrate in the README
 
 - A `mem` shell command that prints total/used/free frames: proof the

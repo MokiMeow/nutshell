@@ -6,8 +6,9 @@ iso=${1:-build/nutshell.iso}
 qemu=${QEMU:-qemu-system-x86_64}
 timeout_seconds=${INTERACTIVE_TIMEOUT:-60}
 key_delay=${INTERACTIVE_KEY_DELAY:-0.03}
-log=build/interactive-serial.log
-monitor_log=build/interactive-monitor.log
+build_dir=${2:-build}
+log=$build_dir/interactive-serial.log
+monitor_log=$build_dir/interactive-monitor.log
 temporary=$(mktemp -d)
 qemu_pid=
 
@@ -39,7 +40,7 @@ fail() {
 
 [[ -f $iso ]] || fail "ISO not found: $iso"
 command -v "$qemu" >/dev/null || fail "QEMU not found: $qemu"
-mkdir -p build
+mkdir -p -- "$build_dir"
 : > "$log"
 : > "$monitor_log"
 mkfifo "$temporary/monitor"
@@ -138,9 +139,31 @@ tr -d '\r' < "$log" | grep -E '^frames: total=[0-9]+ used=[0-9]+ free=[0-9]+$' >
     fail 'mem did not report frame counts'
 tr -d '\r' < "$log" | grep -E '^heap: [0-9]+/[0-9]+ bytes$' > /dev/null ||
     fail 'mem did not report heap usage'
+command_line memfrag
+tr -d '\r' < "$log" | grep -E '^free runs: [1-9][0-9]*, largest: [1-9][0-9]* frames$' > /dev/null ||
+    fail 'memfrag did not report available contiguous frames'
+tr -d '\r' < "$log" | grep -E '^frame ownership: allocated=16 reserved=[1-9][0-9]*$' > /dev/null ||
+    fail 'memfrag did not account for the heap frames and boot reservations'
 command_line uptime
 tr -d '\r' < "$log" | grep -E '^uptime: [0-9]+ seconds$' > /dev/null ||
     fail 'uptime did not report seconds'
+command_line irqstats
+command_line irqstats
+for irq in 0 1; do
+    awk -v irq="$irq:" '
+        $1 == "irq" && $2 == irq && $3 + 0 > 0 {
+            if (++count == 1) first = $3 + 0
+            else last = $3 + 0
+        }
+        END { exit !(count == 2 && last > first) }
+    ' "$log" || fail "irqstats did not report a rising IRQ $irq count"
+done
+for irq in 7 15; do
+    tr -d '\r' < "$log" | grep -E "^spurious irq $irq: [0-9]+$" > /dev/null ||
+        fail "irqstats did not report spurious IRQ $irq"
+done
+command_line serialstats
+wait_line 'serial dropped bytes: 0'
 
 # The 127-character line limit leaves 122 characters after "echo ".
 printf -v long_input '%150s' ''

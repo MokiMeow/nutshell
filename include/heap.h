@@ -14,6 +14,8 @@ struct memory_stats {
 
 bool heap_init(void);
 void *kmalloc(size_t size);
+/* Resize a live allocation. Failure preserves the original block. */
+void *krealloc(void *pointer, size_t size);
 void kfree(void *pointer);
 struct memory_stats mem_stats(void);
 bool heap_self_test(void);
