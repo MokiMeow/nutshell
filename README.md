@@ -95,6 +95,21 @@ Nutshell builds on Ubuntu or WSL2 with `nasm`, GCC, GNU binutils, `make`,
 be x86-64. No graphical display is required: the build and self-test workflows
 use QEMU serial output as their source of truth.
 
+### Reproducible BIOS ISOs
+
+To reproduce the release and test ISO bytes, use the same source revision
+and BIOS toolchain in two fresh build directories. `SOURCE_DATE_EPOCH` fixes the
+ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The build
+and boot workflow uses the commit time and compares both images.
+
+```sh
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+make iso test-iso BUILD=build/repro-a
+make iso test-iso BUILD=build/repro-b
+cmp build/repro-a/nutshell.iso build/repro-b/nutshell.iso
+cmp build/repro-a/nutshell-test.iso build/repro-b/nutshell-test.iso
+```
+
 ## Status
 
 Nutshell **v1.0.0 is complete**. The kernel boots to `nutshell> `, all built-in

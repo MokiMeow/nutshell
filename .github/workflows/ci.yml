@@ -50,12 +50,23 @@ jobs:
           gcc -Q --help=target | grep -E 'march=|mtune=|mbmi'
           nasm -v
           grub-mkrescue --version
+          xorriso -version
           qemu-system-x86_64 --version
 
       - name: Build ISO
         run: |
-          make clean && make iso
+          SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH
+          echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH" >> "$GITHUB_ENV"
+          make clean && make iso test-iso
           objdump -d build/kernel.bin > build/kernel.disassembly
+
+      - name: Compare ISO bytes across independent build directories
+        run: |
+          make BUILD=build/repro iso test-iso
+          cmp build/nutshell.iso build/repro/nutshell.iso
+          cmp build/nutshell-test.iso build/repro/nutshell-test.iso
+          sha256sum build/nutshell.iso build/nutshell-test.iso
 
       - name: Smoke-boot in QEMU and check serial output
         run: |

@@ -77,19 +77,19 @@ $(TEST_BUILD):
 
 iso: $(ISO)
 
-$(ISO): $(KERNEL) grub/grub.cfg
+$(ISO): $(KERNEL) grub/grub.cfg scripts/package-iso.sh
 	mkdir -p $(ISO_DIR)/boot/grub
 	cp $(KERNEL) $(ISO_DIR)/boot/kernel.bin
 	cp grub/grub.cfg $(ISO_DIR)/boot/grub/grub.cfg
-	$(GRUB_MKRESCUE) -o $(ISO) $(ISO_DIR) 2>/dev/null
+	sh scripts/package-iso.sh "$(ISO)" "$(ISO_DIR)" $(GRUB_MKRESCUE)
 
 test-iso: $(TEST_ISO)
 
-$(TEST_ISO): $(TEST_KERNEL) grub/grub.cfg
+$(TEST_ISO): $(TEST_KERNEL) grub/grub.cfg scripts/package-iso.sh
 	mkdir -p $(TEST_ISO_DIR)/boot/grub
 	cp $(TEST_KERNEL) $(TEST_ISO_DIR)/boot/kernel.bin
 	cp grub/grub.cfg $(TEST_ISO_DIR)/boot/grub/grub.cfg
-	$(GRUB_MKRESCUE) -o $(TEST_ISO) $(TEST_ISO_DIR) 2>/dev/null
+	sh scripts/package-iso.sh "$(TEST_ISO)" "$(TEST_ISO_DIR)" $(GRUB_MKRESCUE)
 
 test: $(TEST_ISO)
 	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-selftest.sh "$(TEST_ISO)" "$(BUILD)"
