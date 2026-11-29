@@ -92,7 +92,7 @@ $(TEST_ISO): $(TEST_KERNEL) grub/grub.cfg
 	$(GRUB_MKRESCUE) -o $(TEST_ISO) $(TEST_ISO_DIR) 2>/dev/null
 
 test: $(TEST_ISO)
-	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-selftest.sh $(TEST_ISO)
+	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-selftest.sh "$(TEST_ISO)" "$(BUILD)"
 
 # The same synthetic maps run inside QEMU before the real boot map is loaded.
 # Non-PIE keeps the fixture below the kernel's 1-GiB identity-map boundary.
@@ -107,7 +107,7 @@ test-host: $(HOST_PMM_TEST)
 	@echo "[ok] host-pmm-map"
 
 test-interactive: $(ISO)
-	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh $(ISO)
+	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh "$(ISO)" "$(BUILD)"
 
 # Boot the kernel. Serial output is mirrored to your terminal.
 run: $(ISO)

@@ -8,10 +8,16 @@
 #define IRQ_VECTOR_BASE 32
 
 static irq_callback_t irq_callbacks[IRQ_COUNT];
+/* Single-core dispatch writes these counters with interrupts masked. */
+static volatile uint64_t irq_deliveries[IRQ_COUNT];
 
 void irq_register_handler(uint8_t irq, irq_callback_t callback) {
     if (irq < IRQ_COUNT)
         irq_callbacks[irq] = callback;
+}
+
+uint64_t irq_delivery_count(uint8_t irq) {
+    return irq < IRQ_COUNT ? irq_deliveries[irq] : 0;
 }
 
 void isr_handler(struct interrupt_frame *frame) {
@@ -30,11 +36,12 @@ void isr_handler(struct interrupt_frame *frame) {
 void irq_handler(struct interrupt_frame *frame) {
     uint8_t irq = frame->vector - IRQ_VECTOR_BASE;
 
-    if (irq < IRQ_COUNT && irq_callbacks[irq] != NULL)
+    if (irq >= IRQ_COUNT)
+        return;
+    irq_deliveries[irq]++;
+    if (irq_callbacks[irq] != NULL)
         irq_callbacks[irq](frame);
-
-    if (irq < IRQ_COUNT)
-        pic_send_eoi(irq);
+    pic_send_eoi(irq);
 }
 
 void isr_trigger_divide_error(void) {

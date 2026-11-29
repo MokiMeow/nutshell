@@ -86,6 +86,7 @@ jobs:
           for memory in 16M 64M 256M; do
             make test QEMU_MEMORY="$memory"
             cp build/selftest-serial.log "build/selftest-${memory}.log"
+            cp build/selftest-qemu.log "build/selftest-qemu-${memory}.log"
           done
 
       - name: Exercise the real PS/2 shell and fault diagnostic
@@ -103,4 +104,5 @@ jobs:
             serial.log
             build/selftest-*.log
             build/interactive-*.log
+            build/isa-baseline/selftest-*.log
             build/kernel.disassembly

@@ -33,6 +33,7 @@ static void command_echo(int argument_count, char **arguments);
 static void command_clear(int argument_count, char **arguments);
 static void command_mem(int argument_count, char **arguments);
 static void command_uptime(int argument_count, char **arguments);
+static void command_irqstats(int argument_count, char **arguments);
 static void command_reboot(int argument_count, char **arguments);
 static void command_panic(int argument_count, char **arguments);
 
@@ -42,6 +43,7 @@ static const struct shell_command commands[] = {
     { "clear", "clear the VGA display", command_clear },
     { "mem", "show physical and heap memory usage", command_mem },
     { "uptime", "show seconds since timer start", command_uptime },
+    { "irqstats", "show hardware interrupt counts", command_irqstats },
     { "reboot", "reset through the PS/2 controller", command_reboot },
     { "panic", "trigger a divide-error fault report", command_panic },
 };
@@ -90,6 +92,15 @@ static void command_uptime(int argument_count, char **arguments) {
     (void)argument_count;
     (void)arguments;
     kprintf("uptime: %u seconds\n", (unsigned int)seconds);
+}
+
+static void command_irqstats(int argument_count, char **arguments) {
+    char count[sizeof("18446744073709551615")];
+
+    (void)argument_count;
+    (void)arguments;
+    for (unsigned int irq = 0; irq < IRQ_COUNT; irq++)
+        kprintf("irq %u: %s\n", irq, utoa(irq_delivery_count(irq), count, 10));
 }
 
 static void command_reboot(int argument_count, char **arguments) {

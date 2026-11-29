@@ -68,6 +68,11 @@ shell command, and writes guest status zero to `0xF4`. QEMU encodes that as
 host status one; `tests/run-selftest.sh` validates and translates it to a
 normal successful exit code for CI.
 
+Each test writes its logs under the selected `BUILD` directory.
+`make test BUILD=build/isa-baseline` keeps both the serial log and QEMU
+diagnostics with that build. The runner reports missing serial markers
+and prints QEMU diagnostics on failure.
+
 The test image first runs synthetic Multiboot2 maps, then restores the real
 boot map before initializing the heap. These tests cover overlapping reserved
 ranges, modules, partial pages, malformed/truncated tags, extensible entries,

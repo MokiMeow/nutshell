@@ -51,6 +51,11 @@ count ticks; `uptime` in the shell reports them. It's also the first proof the
 whole interrupt path works end to end. During boot, the kernel sleeps until
 100 ticks have arrived and then prints `[ok] timer-tick` synchronously.
 
+The shell's `irqstats` command reads the 64-bit delivery counter for each PIC
+line. The dispatcher increments a line's counter before calling its device
+handler. Run the command twice from the keyboard to observe IRQ 0 (PIT) and IRQ
+1 (PS/2) advance.
+
 ## Sequence, once wired up
 
 ```
@@ -69,6 +74,7 @@ device raises IRQ ─► PIC ─► CPU ─► IDT[vector] ─► asm stub ─�
 
 ## References
 
+- Linux kernel: [Interrupt counters in the proc filesystem](https://docs.kernel.org/filesystems/proc.html)
 - OSDev Wiki: [Interrupt Descriptor Table](https://wiki.osdev.org/Interrupt_Descriptor_Table)
 - OSDev Wiki: [8259 PIC](https://wiki.osdev.org/8259_PIC)
 - OSDev Wiki: [Programmable Interval Timer](https://wiki.osdev.org/Programmable_Interval_Timer)

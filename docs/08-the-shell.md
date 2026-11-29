@@ -30,6 +30,7 @@ loop:
 | `clear` | Clear the screen (VGA). |
 | `mem` | Show memory stats (total/used/free frames: from M5). |
 | `uptime` | Show timer ticks / seconds since boot (from M3). |
+| `irqstats` | List delivery counters for PIC lines 0 to 15. |
 | `reboot` | Reboot the machine (8042 pulse or triple-fault). |
 | `panic` | Deliberately trigger a fault: proves the exception handlers. |
 
@@ -75,10 +76,11 @@ Run `make run`, then type the following at successive prompts:
 
 | Input | Expected result |
 |-------|-----------------|
-| `help` | Lists all seven built-ins with one-line descriptions. |
+| `help` | Lists the built-ins with one-line descriptions. |
 | `echo hello world` | Prints `hello world`. |
 | `mem` | Prints total/used/free frames and heap bytes. |
 | `uptime` | Prints elapsed whole seconds. |
+| `irqstats` | Prints each IRQ count since boot. IRQ 0 tracks the timer and IRQ 1 tracks keyboard activity. |
 | `does-not-exist` | Prints a friendly unknown-command message and another prompt. |
 | Backspace while editing | Removes the previous character without underflowing an empty line. |
 | `clear` | Clears VGA and places the next prompt at the top left. |
