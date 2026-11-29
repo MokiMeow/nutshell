@@ -78,7 +78,7 @@ can report the vector and register state instead of silently rebooting.
 ./scripts/setup-wsl.sh   # one-time: nasm, gcc, binutils, grub, qemu
 make run                 # build the ISO and boot Nutshell in QEMU
 make test                # run PMM, heap, and scripted-shell tests in QEMU
-make test-host           # fast memory-map regressions, GCC only
+make test-host           # fast memory-map, serial, and PIC regressions, GCC only
 make test-interactive    # real PS/2 typing, editing, recovery, and fault tests
 ```
 
@@ -104,8 +104,11 @@ To reproduce the release and test ISO bytes, use the same source revision
 and BIOS toolchain in two fresh build directories. `SOURCE_DATE_EPOCH` fixes the
 ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The build
 and boot workflow uses the commit time and compares both images. Its logs
-artifact includes `SHA256SUMS` and `iso-build-info.txt` so a rebuild can
-check the recorded inputs and hashes.
+artifact is named `kernel-serial-logs`. Find it on the `build` workflow run
+for the commit under Actions. The workflow runs on pushes to `main` and pull
+requests targeting `main`. While retained, the artifact supplies serial logs,
+`SHA256SUMS`, and `iso-build-info.txt` for checking a local rebuild. Build the
+ISOs locally to obtain the images.
 The build replaces an existing ISO only after the packager succeeds.
 
 ```sh
@@ -127,8 +130,8 @@ make build/test/kernel.bin
 make -C ../nutvisor test-nutshell-handoff
 ```
 
-Nutvisor's `docs/12-nutshell-handoff.md` describes the boot state, recorded
-artifacts, and the remaining KVM integration work.
+See `docs/12-nutshell-handoff.md` in the Nutvisor checkout for prerequisites,
+artifact verification, and commands for checkout paths containing spaces.
 
 ## Status
 
