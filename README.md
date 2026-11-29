@@ -102,13 +102,16 @@ use QEMU serial output as their source of truth.
 
 To reproduce the release and test ISO bytes, use the same source revision
 and BIOS toolchain in two fresh build directories. `SOURCE_DATE_EPOCH` fixes the
-ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The build
-and boot workflow uses the commit time and compares both images. Its logs
-artifact is named `kernel-serial-logs`. Find it on the `build` workflow run
+ISO volume and file timestamps with GNU `date`, GRUB and xorriso. The Make
+targets select `/usr/lib/grub/i386-pc` explicitly so installed EFI modules
+cannot change the BIOS image. Set `GRUB_BIOS_DIR` if your BIOS modules live
+elsewhere. The build and boot workflow uses the commit time and compares
+both images. Find its `kernel-serial-logs` artifact on the `build` workflow run
 for the commit under Actions. The workflow runs on pushes to `main` and pull
 requests targeting `main`. While retained, the artifact supplies serial logs,
 `SHA256SUMS`, and `iso-build-info.txt` for checking a local rebuild. Build the
-ISOs locally to obtain the images.
+ISOs locally to obtain the images. If the comparison fails, the
+`iso-reproducibility-diagnostics` artifact preserves both image pairs.
 The build replaces an existing ISO only after the packager succeeds.
 
 ```sh
