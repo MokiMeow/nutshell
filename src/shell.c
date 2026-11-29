@@ -7,6 +7,7 @@
 #include "isr.h"
 #include "keyboard.h"
 #include "kprintf.h"
+#include "pmm.h"
 #include "shell.h"
 #include "string.h"
 #include "timer.h"
@@ -32,6 +33,7 @@ static void command_help(int argument_count, char **arguments);
 static void command_echo(int argument_count, char **arguments);
 static void command_clear(int argument_count, char **arguments);
 static void command_mem(int argument_count, char **arguments);
+static void command_memfrag(int argument_count, char **arguments);
 static void command_uptime(int argument_count, char **arguments);
 static void command_irqstats(int argument_count, char **arguments);
 static void command_reboot(int argument_count, char **arguments);
@@ -42,6 +44,7 @@ static const struct shell_command commands[] = {
     { "echo", "print arguments", command_echo },
     { "clear", "clear the VGA display", command_clear },
     { "mem", "show physical and heap memory usage", command_mem },
+    { "memfrag", "show contiguous free frames and frame ownership", command_memfrag },
     { "uptime", "show seconds since timer start", command_uptime },
     { "irqstats", "show hardware interrupt counts", command_irqstats },
     { "reboot", "reset through the PS/2 controller", command_reboot },
@@ -84,6 +87,19 @@ static void command_mem(int argument_count, char **arguments) {
             (unsigned int)stats.free_frames);
     kprintf("heap: %u/%u bytes\n", (unsigned int)stats.heap_used,
             (unsigned int)stats.heap_capacity);
+}
+
+static void command_memfrag(int argument_count, char **arguments) {
+    struct pmm_fragmentation stats = pmm_get_fragmentation();
+
+    (void)argument_count;
+    (void)arguments;
+    kprintf("free runs: %u, largest: %u frames\n",
+            (unsigned int)stats.free_runs,
+            (unsigned int)stats.largest_free_run);
+    kprintf("frame ownership: allocated=%u reserved=%u\n",
+            (unsigned int)stats.allocated_frames,
+            (unsigned int)stats.reserved_frames);
 }
 
 static void command_uptime(int argument_count, char **arguments) {

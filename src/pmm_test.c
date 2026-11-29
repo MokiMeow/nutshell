@@ -113,6 +113,38 @@ static int test_available_ranges(void) {
     return 0;
 }
 
+static int test_fragmentation(void) {
+    struct pmm_fragmentation stats;
+    uint64_t reserved;
+
+    simple_map();
+    CHECK(initialize());
+    stats = pmm_get_fragmentation();
+    CHECK(stats.free_runs == 1 && stats.largest_free_run == 4);
+    CHECK(stats.allocated_frames == 0);
+    reserved = stats.reserved_frames;
+    CHECK(reserved == pmm_get_stats().used_frames);
+
+    CHECK(pmm_alloc_contiguous(4) == TEST_BASE);
+    stats = pmm_get_fragmentation();
+    CHECK(stats.free_runs == 0 && stats.largest_free_run == 0);
+    CHECK(stats.allocated_frames == 4 && stats.reserved_frames == reserved);
+
+    pmm_free(TEST_BASE + PMM_PAGE_SIZE);
+    pmm_free(TEST_BASE + 3 * PMM_PAGE_SIZE);
+    stats = pmm_get_fragmentation();
+    CHECK(stats.free_runs == 2 && stats.largest_free_run == 1);
+    CHECK(stats.allocated_frames == 2 && stats.reserved_frames == reserved);
+    CHECK(pmm_alloc_contiguous(2) == 0);
+
+    pmm_free(TEST_BASE + 2 * PMM_PAGE_SIZE);
+    stats = pmm_get_fragmentation();
+    CHECK(stats.free_runs == 1 && stats.largest_free_run == 3);
+    CHECK(stats.allocated_frames == 1 && stats.reserved_frames == reserved);
+    CHECK(pmm_alloc_contiguous(3) == TEST_BASE + PMM_PAGE_SIZE);
+    return 0;
+}
+
 static int test_reserved_ranges(void) {
     for (size_t order = 0; order < 2; order++) {
         size_t map;
@@ -335,6 +367,8 @@ static int test_tag_mutations(void) {
 int pmm_map_self_test(void) {
     int result = test_available_ranges();
 
+    if (result == 0)
+        result = test_fragmentation();
     if (result == 0)
         result = test_reserved_ranges();
     if (result == 0)

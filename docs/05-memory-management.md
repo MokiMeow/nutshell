@@ -90,6 +90,14 @@ useful; freeing merges adjacent blocks in both directions. The boot self-test
 mixes allocations and frees, verifies live payload contents, and checks that
 the arena coalesces back into one block.
 
+`memfrag` scans the existing frame bitmaps on demand. Its largest run is the
+maximum number of contiguous frames the PMM could currently allocate. The
+allocated count includes the kernel heap's frames. The reserved count includes
+firmware ranges, address holes, and boot reservations within the tracked
+frame range. The command leaves allocator state unchanged. It serves the same
+diagnostic purpose as [Linux's `/proc/buddyinfo`](https://docs.kernel.org/filesystems/proc.html),
+using contiguous runs from Nutshell's bitmap allocator.
+
 ## What to demonstrate in the README
 
 - A `mem` shell command that prints total/used/free frames: proof the

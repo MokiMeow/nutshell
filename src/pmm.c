@@ -336,6 +336,27 @@ struct pmm_stats pmm_get_stats(void) {
     return stats;
 }
 
+struct pmm_fragmentation pmm_get_fragmentation(void) {
+    struct pmm_fragmentation stats = {0};
+    uint64_t free_run = 0;
+
+    for (uint64_t frame = 0; frame < frame_count; frame++) {
+        if (frame_is_used(frame)) {
+            free_run = 0;
+            if (frame_is_allocated(frame))
+                stats.allocated_frames++;
+            continue;
+        }
+        if (free_run == 0)
+            stats.free_runs++;
+        free_run++;
+        if (free_run > stats.largest_free_run)
+            stats.largest_free_run = free_run;
+    }
+    stats.reserved_frames = used_frame_count - stats.allocated_frames;
+    return stats;
+}
+
 bool pmm_self_test(void) {
     uintptr_t first = pmm_alloc();
     uintptr_t second = pmm_alloc();

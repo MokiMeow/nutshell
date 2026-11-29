@@ -7,6 +7,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The `memfrag` shell command reports contiguous free runs and frame ownership.
 - The `irqstats` shell command shows delivery counts for all 16 PIC lines.
 - A headless `make test-interactive` runner that drives real PS/2 input through
   echo, Shift symbols, editing, command recovery, overflow and panic diagnostics.

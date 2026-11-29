@@ -139,6 +139,11 @@ tr -d '\r' < "$log" | grep -E '^frames: total=[0-9]+ used=[0-9]+ free=[0-9]+$' >
     fail 'mem did not report frame counts'
 tr -d '\r' < "$log" | grep -E '^heap: [0-9]+/[0-9]+ bytes$' > /dev/null ||
     fail 'mem did not report heap usage'
+command_line memfrag
+tr -d '\r' < "$log" | grep -E '^free runs: [1-9][0-9]*, largest: [1-9][0-9]* frames$' > /dev/null ||
+    fail 'memfrag did not report available contiguous frames'
+tr -d '\r' < "$log" | grep -E '^frame ownership: allocated=16 reserved=[1-9][0-9]*$' > /dev/null ||
+    fail 'memfrag did not account for the heap frames and boot reservations'
 command_line uptime
 tr -d '\r' < "$log" | grep -E '^uptime: [0-9]+ seconds$' > /dev/null ||
     fail 'uptime did not report seconds'

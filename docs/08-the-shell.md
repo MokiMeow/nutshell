@@ -29,6 +29,7 @@ loop:
 | `echo <args>` | Print the arguments back. |
 | `clear` | Clear the screen (VGA). |
 | `mem` | Show memory stats (total/used/free frames: from M5). |
+| `memfrag` | Show contiguous free runs and allocated versus reserved frames. |
 | `uptime` | Show timer ticks / seconds since boot (from M3). |
 | `irqstats` | List delivery counters for PIC lines 0 to 15. |
 | `reboot` | Reboot the machine (8042 pulse or triple-fault). |
