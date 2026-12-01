@@ -20,6 +20,10 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   GCC-only `make test-host` target, including 12,288 tag-byte mutations and
   address/undefined-behavior sanitizer CI coverage.
 - QEMU allocator tests at 16, 64 and 256 MiB of RAM, with retained serial logs.
+- Support Caps Lock for alphabetic PS/2 input, including correct interaction
+  with either Shift key; release events do not toggle the state.
+- Separate pure keymap decoding from the keyboard ISR and add a host-executable
+  regression suite (`make test-keymap`) requiring no QEMU.
 
 ### Changed
 - Skip fully occupied bitmap words in physical frame searches and preserve first-fit order.
