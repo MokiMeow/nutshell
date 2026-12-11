@@ -106,3 +106,9 @@ That 10-second clip is the headline of the whole project.
 - Tab completion of built-in names.
 - Quoting and simple argument parsing.
 - A tiny in-RAM filesystem with `ls`/`cat`.
+
+### Tab completion
+
+Type `ec` then Tab to complete `echo ` and enter your message. Tab only
+completes a unique command name. Empty lines, arguments and ambiguous
+prefixes such as `me` stay unchanged. Enter still runs the command.

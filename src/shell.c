@@ -213,6 +213,34 @@ bool shell_execute(const char *line) {
     return dispatch(copy);
 }
 
+/* Complete only the first word. Never dispatch on Tab, even for a unique name. */
+static size_t complete_command(char *line, size_t length) {
+    const char *match = NULL;
+    if (length == 0)
+        return length;
+    for (size_t i = 0; i < command_count; i++) {
+        const char *name = commands[i].name;
+        size_t j = 0;
+        while (j < length && name[j] && name[j] == line[j])
+            j++;
+        if (j != length)
+            continue;
+        if (match)
+            return length;
+        match = name;
+    }
+    if (!match || strlen(match) + 2 > SHELL_LINE_CAPACITY)
+        return length;
+    while (match[length]) {
+        line[length] = match[length];
+        kprintf("%c", line[length]);
+        length++;
+    }
+    line[length++] = ' ';
+    kprintf(" ");
+    return length;
+}
+
 static void read_line(char *line) {
     size_t length = 0;
 
@@ -223,6 +251,10 @@ static void read_line(char *line) {
             line[length] = '\0';
             kprintf("\n");
             return;
+        }
+        if (character == '\t') {
+            length = complete_command(line, length);
+            continue;
         }
         if (character == '\b') {
             if (length > 0) {

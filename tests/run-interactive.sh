@@ -110,6 +110,14 @@ command_line() {
 wait_prompt "$prompt_count"
 command_line 'echo interactive-irq-ok'
 wait_line 'interactive-irq-ok'
+send_text 'ec'
+send_key tab
+command_line 'completed-ok'
+wait_line 'completed-ok'
+send_text 'me'
+send_key tab
+command_line 'mfrag'
+wait_line 'nutshell> memfrag'
 
 command_line 'echo Shift!_OK'
 wait_line 'Shift!_OK'

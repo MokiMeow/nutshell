@@ -7,6 +7,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Complete unique commands with Tab at the interactive prompt.
 - Bound COM1 transmit waits and report dropped bytes with `serialstats`.
 - Resize kernel heap allocations with `krealloc` while preserving data on failure.
 - Aligned contiguous frame allocation and all-or-nothing range release.
