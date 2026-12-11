@@ -5,6 +5,8 @@
 
 #define SCANCODE_RELEASE_BIT 0x80
 #define SCANCODE_EXTENDED 0xE0
+#define SCANCODE_UP 0x48
+#define SCANCODE_DOWN 0x50
 #define SCANCODE_LEFT_SHIFT 0x2A
 #define SCANCODE_RIGHT_SHIFT 0x36
 #define SCANCODE_CAPS_LOCK 0x3A
@@ -42,7 +44,7 @@ static const char shifted_keymap[128] = {
 };
 
 /* Keep scancode decoding pure so modifier behavior can be tested on a host
- * without privileged port I/O. Extended scancodes are not yet interpreted. */
+ * without privileged port I/O. */
 char keymap_decode(struct keymap_state *state, uint8_t scancode) {
     bool released;
     uint8_t key;
@@ -55,6 +57,11 @@ char keymap_decode(struct keymap_state *state, uint8_t scancode) {
     }
     if (state->extended_scancode) {
         state->extended_scancode = false;
+        /* Only make codes count. Releases and keypad digits stay distinct. */
+        if (scancode == SCANCODE_UP)
+            return KEYMAP_UP;
+        if (scancode == SCANCODE_DOWN)
+            return KEYMAP_DOWN;
         return '\0';
     }
 

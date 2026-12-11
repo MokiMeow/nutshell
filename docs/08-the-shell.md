@@ -102,12 +102,22 @@ That 10-second clip is the headline of the whole project.
 
 ## Stretch goals
 
-- Command history (up/down arrows).
-- Tab completion of built-in names.
 - Quoting and simple argument parsing.
 - A tiny in-RAM filesystem with `ls`/`cat`.
 
-### Tab completion
+## Recall a command
+
+Type `echo one`, press Enter, then type `echo two` without submitting.
+Up recalls `echo one`. Down restores the unfinished `echo two`. Edit the
+line and press Enter when ready. Neither arrow runs a command.
+
+The shell keeps the eight most recent nonblank lines in RAM until reboot.
+Consecutive identical lines share a slot. Moving beyond either end leaves
+the line in place. Editing a recalled line changes a working copy. Moving
+away discards those edits, and submitting saves the new text. Scripted
+`shell_execute` calls do not enter history.
+
+## Tab completion
 
 Type `ec` then Tab to complete `echo ` and enter your message. Tab only
 completes a unique command name. Empty lines, arguments and ambiguous

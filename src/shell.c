@@ -6,6 +6,7 @@
 #include "io.h"
 #include "isr.h"
 #include "keyboard.h"
+#include "keymap.h"
 #include "kprintf.h"
 #include "pic.h"
 #include "pmm.h"
@@ -16,6 +17,7 @@
 #include "vga.h"
 
 #define SHELL_LINE_CAPACITY 128
+#define HISTORY_CAPACITY 8
 #define SHELL_MAX_ARGUMENTS 16
 #define KEYBOARD_STATUS_PORT 0x64
 #define KEYBOARD_COMMAND_PORT 0x64
@@ -241,7 +243,41 @@ static size_t complete_command(char *line, size_t length) {
     return length;
 }
 
+/* Keep the original text separate from the buffer split by tokenize(). */
+static char history[HISTORY_CAPACITY][SHELL_LINE_CAPACITY];
+static size_t history_next;
+static size_t history_count;
+
+static const char *previous_line(size_t distance) {
+    return history[(history_next + HISTORY_CAPACITY - distance) % HISTORY_CAPACITY];
+}
+
+static void remember_line(const char *line) {
+    const char *first = line;
+    while (*first == ' ')
+        first++;
+    if (!*first || (history_count && strcmp(line, previous_line(1)) == 0))
+        return;
+    memcpy(history[history_next], line, strlen(line) + 1);
+    history_next = (history_next + 1) % HISTORY_CAPACITY;
+    if (history_count < HISTORY_CAPACITY)
+        history_count++;
+}
+
+static size_t recall_line(char *line, size_t length, const char *saved) {
+    while (length > 0) {
+        kprintf("\b");
+        length--;
+    }
+    length = strlen(saved);
+    memcpy(line, saved, length + 1);
+    kprintf("%s", line);
+    return length;
+}
+
 static void read_line(char *line) {
+    char draft[SHELL_LINE_CAPACITY];
+    size_t distance = 0;
     size_t length = 0;
 
     for (;;) {
@@ -251,6 +287,20 @@ static void read_line(char *line) {
             line[length] = '\0';
             kprintf("\n");
             return;
+        }
+        if (character == KEYMAP_UP && distance < history_count) {
+            if (distance == 0) {
+                memcpy(draft, line, length);
+                draft[length] = '\0';
+            }
+            distance++;
+            length = recall_line(line, length, previous_line(distance));
+            continue;
+        }
+        if (character == KEYMAP_DOWN && distance > 0) {
+            distance--;
+            length = recall_line(line, length, distance ? previous_line(distance) : draft);
+            continue;
         }
         if (character == '\t') {
             length = complete_command(line, length);
@@ -277,6 +327,7 @@ void shell_run(void) {
     for (;;) {
         kprintf("nutshell> ");
         read_line(line);
+        remember_line(line);
         dispatch(line);
     }
 }

@@ -57,8 +57,10 @@ The shell needs at least:
 - **Backspace** → remove last char + erase on screen.
 - **Enter** → terminate the line, hand it to the parser.
 
-Arrow-key history is a stretch goal (the scancodes are extended, prefixed with
-`0xE0`).
+Extended Up and Down make codes (`E0 48` and `E0 50`) produce internal
+`KEYMAP_UP` and `KEYMAP_DOWN` events in the existing character queue. Their
+release codes and unsupported extended keys produce no event. The shell
+handles recall outside the interrupt handler.
 
 ## Driver conventions in Nutshell
 

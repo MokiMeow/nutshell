@@ -108,6 +108,9 @@ command_line() {
 }
 
 wait_prompt "$prompt_count"
+# No history yet. Arrow keys cannot insert bytes into a new line.
+send_key up
+send_key down
 command_line 'echo interactive-irq-ok'
 wait_line 'interactive-irq-ok'
 send_text 'ec'
@@ -118,6 +121,31 @@ send_text 'me'
 send_key tab
 command_line 'mfrag'
 wait_line 'nutshell> memfrag'
+
+# Moving beyond the newest entry restores the unfinished draft.
+send_text 'echo draft'
+send_key up
+send_key up
+send_key down
+send_key down
+send_key down
+command_line '-restored'
+wait_line 'draft-restored'
+send_key up
+command_line '-edited'
+wait_line 'draft-restored-edited'
+send_key up
+send_key up
+command_line '-original'
+wait_line 'draft-restored-original'
+
+# Fill and wrap the ring. Blank lines and consecutive duplicates take no slot.
+for digit in {1..9}; do command_line "echo hist$digit"; done
+command_line 'echo hist9'
+command_line '  '
+for _ in {1..10}; do send_key up; done
+command_line '-oldest'
+wait_line 'hist2-oldest'
 
 command_line 'echo Shift!_OK'
 wait_line 'Shift!_OK'
@@ -189,5 +217,5 @@ until tr -d '\r' < "$log" | grep -E '^rax=0x[0-9a-f]+ rbx=0x[0-9a-f]+ rcx=0x[0-9
     assert_running
     sleep 0.05
 done
-echo 'PASS: PS/2 input, shift, editing, recovery, commands, overflow, and panic'
+echo 'PASS: PS/2 input, shift, editing, history, recovery, commands, overflow, and panic'
 echo "Serial log: $log"

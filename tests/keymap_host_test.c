@@ -30,7 +30,17 @@ int main(void) {
     CHECK(keymap_decode(&state, 0xB6) == '\0');
 
     CHECK(keymap_decode(&state, 0xE0) == '\0');
-    CHECK(keymap_decode(&state, 0x48) == '\0'); /* extended up arrow */
+    CHECK(keymap_decode(&state, 0x48) == KEYMAP_UP);
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0xC8) == '\0');
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0x50) == KEYMAP_DOWN);
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0xD0) == '\0');
+    CHECK(keymap_decode(&state, 0x48) == '\0');
+    CHECK(keymap_decode(&state, 0x50) == '\0');
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0x4B) == '\0'); /* unsupported left arrow */
     CHECK(keymap_decode(&state, 0x1C) == '\n'); /* enter */
     CHECK(keymap_decode(&state, 0x0E) == '\b'); /* backspace */
     CHECK(keymap_decode(&state, 0x39) == ' ');  /* space */
