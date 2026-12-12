@@ -52,13 +52,25 @@ IRQ resumes the loop.
 
 ## Line editing
 
-The shell needs at least:
-- printable characters → append to the current line + echo.
-- **Backspace** → remove last char + erase on screen.
-- **Enter** → terminate the line, hand it to the parser.
+The decoder emits internal events for these extended set-1 make codes.
 
-Arrow-key history is a stretch goal (the scancodes are extended, prefixed with
-`0xE0`).
+| Key | Bytes | Action |
+| --- | --- | --- |
+| Left / Right | `E0 4B` / `E0 4D` | Move the insertion point one character |
+| Home / End | `E0 47` / `E0 4F` | Jump to the start or end |
+| Delete | `E0 53` | Remove the character on the right |
+| Up / Down | `E0 48` / `E0 50` | Recall a command or restore the draft |
+
+The interrupt handler only enqueues the event. Release codes and keypad
+counterparts produce no editing event. The shell passes movement and text
+edits to `edit_key` in `src/line_edit.c`. It shifts the suffix in place,
+including the terminating NUL, inside the 128-byte buffer.
+
+The VGA driver sets the hardware cursor relative to the end of the line.
+The software output position stays at the end, so the shell can erase and
+rewrite just the changed suffix. Subtracting the distance in screen cells
+allows the cursor to move across an 80-column wrap. The serial log carries
+text changes and erase sequences. Cursor movement alone is visible on VGA.
 
 ## Driver conventions in Nutshell
 

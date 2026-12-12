@@ -108,8 +108,44 @@ command_line() {
 }
 
 wait_prompt "$prompt_count"
+# No history yet. Arrow keys cannot insert bytes into a new line.
+send_key up
+send_key down
 command_line 'echo interactive-irq-ok'
 wait_line 'interactive-irq-ok'
+send_text 'ec'
+send_key tab
+command_line 'completed-ok'
+wait_line 'completed-ok'
+send_text 'me'
+send_key tab
+command_line 'mfrag'
+wait_line 'nutshell> memfrag'
+
+# Moving beyond the newest entry restores the unfinished draft.
+send_text 'echo draft'
+send_key up
+send_key up
+send_key down
+send_key down
+send_key down
+command_line '-restored'
+wait_line 'draft-restored'
+send_key up
+command_line '-edited'
+wait_line 'draft-restored-edited'
+send_key up
+send_key up
+command_line '-original'
+wait_line 'draft-restored-original'
+
+# Fill and wrap the ring. Blank lines and consecutive duplicates take no slot.
+for digit in {1..9}; do command_line "echo hist$digit"; done
+command_line 'echo hist9'
+command_line '  '
+for _ in {1..10}; do send_key up; done
+command_line '-oldest'
+wait_line 'hist2-oldest'
 
 command_line 'echo Shift!_OK'
 wait_line 'Shift!_OK'
@@ -126,6 +162,31 @@ wait_line 'correction-ok'
 grep -F -- $'bad\b \b\b \b\b \bok' "$log" > /dev/null ||
     fail 'serial backspace did not erase the deleted characters'
 
+# The draft keeps its insertion point across a history round trip.
+send_text 'echo helo'
+send_key left
+send_key up
+send_key down
+send_key tab
+command_line 'l'
+wait_line 'hello'
+
+# Repair both the command and its argument. Enter submits the entire
+# buffer even when the cursor is not at the end.
+send_text 'Xecho goodxbye'
+send_key home
+send_key left
+send_key backspace
+send_key delete
+for _ in {1..10}; do send_key right; done
+send_key backspace
+send_key end
+send_key right
+send_key delete
+send_key left
+command_line ''
+wait_line 'goodbye'
+
 command_line 'missing-command'
 wait_line "Unknown command: missing-command. Type 'help'."
 command_line 'echo recovered-ok'
@@ -133,6 +194,7 @@ wait_line 'recovered-ok'
 
 command_line help
 wait_line 'help - list available commands'
+wait_line 'Left / Right   move one character     Home / End   jump to an edge'
 wait_line 'panic - trigger a divide-error fault report'
 command_line mem
 tr -d '\r' < "$log" | grep -E '^frames: total=[0-9]+ used=[0-9]+ free=[0-9]+$' > /dev/null ||
@@ -170,6 +232,15 @@ printf -v long_input '%150s' ''
 long_input=${long_input// /x}
 command_line "echo $long_input"
 wait_line "${long_input:0:122}"
+# Edit the front of a recalled, wrapped line. Full buffers reject
+# insertions until a character is removed.
+send_key up
+send_key home
+send_key z
+for _ in {1..5}; do send_key right; done
+send_key delete
+command_line 'y'
+wait_line "y${long_input:0:121}"
 command_line 'echo after-overflow-ok'
 wait_line 'after-overflow-ok'
 
@@ -181,5 +252,5 @@ until tr -d '\r' < "$log" | grep -E '^rax=0x[0-9a-f]+ rbx=0x[0-9a-f]+ rcx=0x[0-9
     assert_running
     sleep 0.05
 done
-echo 'PASS: PS/2 input, shift, editing, recovery, commands, overflow, and panic'
+echo 'PASS: PS/2 input, shift, editing, history, recovery, commands, overflow, and panic'
 echo "Serial log: $log"

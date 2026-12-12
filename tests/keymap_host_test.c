@@ -30,7 +30,26 @@ int main(void) {
     CHECK(keymap_decode(&state, 0xB6) == '\0');
 
     CHECK(keymap_decode(&state, 0xE0) == '\0');
-    CHECK(keymap_decode(&state, 0x48) == '\0'); /* extended up arrow */
+    CHECK(keymap_decode(&state, 0x48) == KEYMAP_UP);
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0xC8) == '\0');
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0x50) == KEYMAP_DOWN);
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0xD0) == '\0');
+    CHECK(keymap_decode(&state, 0x48) == '\0');
+    CHECK(keymap_decode(&state, 0x50) == '\0');
+    const uint8_t keys[] = {0x4B, 0x4D, 0x47, 0x4F, 0x53};
+    const char events[] = {KEYMAP_LEFT, KEYMAP_RIGHT, KEYMAP_HOME, KEYMAP_END, KEYMAP_DELETE};
+    for (unsigned int i = 0; i < sizeof(keys); i++) {
+        CHECK(keymap_decode(&state, keys[i]) == '\0'); /* keypad */
+        CHECK(keymap_decode(&state, 0xE0) == '\0');
+        CHECK(keymap_decode(&state, keys[i]) == events[i]);
+        CHECK(keymap_decode(&state, 0xE0) == '\0');
+        CHECK(keymap_decode(&state, keys[i] | 0x80) == '\0');
+    }
+    CHECK(keymap_decode(&state, 0xE0) == '\0');
+    CHECK(keymap_decode(&state, 0x52) == '\0'); /* unsupported Insert */
     CHECK(keymap_decode(&state, 0x1C) == '\n'); /* enter */
     CHECK(keymap_decode(&state, 0x0E) == '\b'); /* backspace */
     CHECK(keymap_decode(&state, 0x39) == ' ');  /* space */
