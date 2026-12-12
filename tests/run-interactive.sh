@@ -162,6 +162,31 @@ wait_line 'correction-ok'
 grep -F -- $'bad\b \b\b \b\b \bok' "$log" > /dev/null ||
     fail 'serial backspace did not erase the deleted characters'
 
+# The draft keeps its insertion point across a history round trip.
+send_text 'echo helo'
+send_key left
+send_key up
+send_key down
+send_key tab
+command_line 'l'
+wait_line 'hello'
+
+# Repair both the command and its argument. Enter submits the entire
+# buffer even when the cursor is not at the end.
+send_text 'Xecho goodxbye'
+send_key home
+send_key left
+send_key backspace
+send_key delete
+for _ in {1..10}; do send_key right; done
+send_key backspace
+send_key end
+send_key right
+send_key delete
+send_key left
+command_line ''
+wait_line 'goodbye'
+
 command_line 'missing-command'
 wait_line "Unknown command: missing-command. Type 'help'."
 command_line 'echo recovered-ok'
@@ -169,6 +194,7 @@ wait_line 'recovered-ok'
 
 command_line help
 wait_line 'help - list available commands'
+wait_line 'Left / Right   move one character     Home / End   jump to an edge'
 wait_line 'panic - trigger a divide-error fault report'
 command_line mem
 tr -d '\r' < "$log" | grep -E '^frames: total=[0-9]+ used=[0-9]+ free=[0-9]+$' > /dev/null ||
@@ -206,6 +232,15 @@ printf -v long_input '%150s' ''
 long_input=${long_input// /x}
 command_line "echo $long_input"
 wait_line "${long_input:0:122}"
+# Edit the front of a recalled, wrapped line. Full buffers reject
+# insertions until a character is removed.
+send_key up
+send_key home
+send_key z
+for _ in {1..5}; do send_key right; done
+send_key delete
+command_line 'y'
+wait_line "y${long_input:0:121}"
 command_line 'echo after-overflow-ok'
 wait_line 'after-overflow-ok'
 

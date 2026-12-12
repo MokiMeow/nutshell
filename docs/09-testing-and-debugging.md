@@ -116,10 +116,15 @@ either a slow host or a hung guest, and requires inspecting the serial log.
 
 ## Interactive input regression
 
+`make test-keymap` also exercises the freestanding editor on the host.
+It tests every cursor position for line lengths from 0 through 127, including
+insertions into a full buffer, terminator placement and deletions at each edge.
+
 `make test-interactive` boots the normal ISO and sends key events through QEMU's
 local monitor. Unlike `shell_execute` unit calls, this exercises the real PS/2
 IRQ, scancode decoder, ring buffer and line reader. It checks echo, Shift
-symbols, backspace editing (including serial erasure), unknown-command recovery,
+symbols, mid-line editing, wrapped lines, history and draft cursor recovery,
+backspace editing (including serial erasure), unknown-command recovery,
 help/mem/uptime, line overflow and recovery, then the deliberate divide-error
 fault report. Assertions match complete output lines, not just input echo.
 

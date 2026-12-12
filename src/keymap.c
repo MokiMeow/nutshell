@@ -7,6 +7,11 @@
 #define SCANCODE_EXTENDED 0xE0
 #define SCANCODE_UP 0x48
 #define SCANCODE_DOWN 0x50
+#define SCANCODE_LEFT 0x4B
+#define SCANCODE_RIGHT 0x4D
+#define SCANCODE_HOME 0x47
+#define SCANCODE_END 0x4F
+#define SCANCODE_DELETE 0x53
 #define SCANCODE_LEFT_SHIFT 0x2A
 #define SCANCODE_RIGHT_SHIFT 0x36
 #define SCANCODE_CAPS_LOCK 0x3A
@@ -58,11 +63,16 @@ char keymap_decode(struct keymap_state *state, uint8_t scancode) {
     if (state->extended_scancode) {
         state->extended_scancode = false;
         /* Only make codes count. Releases and keypad digits stay distinct. */
-        if (scancode == SCANCODE_UP)
-            return KEYMAP_UP;
-        if (scancode == SCANCODE_DOWN)
-            return KEYMAP_DOWN;
-        return '\0';
+        switch (scancode) {
+        case SCANCODE_UP: return KEYMAP_UP;
+        case SCANCODE_DOWN: return KEYMAP_DOWN;
+        case SCANCODE_LEFT: return KEYMAP_LEFT;
+        case SCANCODE_RIGHT: return KEYMAP_RIGHT;
+        case SCANCODE_HOME: return KEYMAP_HOME;
+        case SCANCODE_END: return KEYMAP_END;
+        case SCANCODE_DELETE: return KEYMAP_DELETE;
+        default: return '\0';
+        }
     }
 
     released = (scancode & SCANCODE_RELEASE_BIT) != 0;

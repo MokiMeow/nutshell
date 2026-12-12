@@ -124,11 +124,14 @@ test-host: $(HOST_PMM_TEST) $(BUILD)/host/serial-test $(BUILD)/host/pic-test
 test-interactive: $(ISO)
 	QEMU="$(QEMU)" QEMU_MEMORY="$(QEMU_MEMORY)" bash tests/run-interactive.sh "$(ISO)" "$(BUILD)"
 
-# Pure decoder tests run on the host without NASM, QEMU or GRUB.
+# Pure decoder and editor tests run on the host without NASM, QEMU or GRUB.
 test-keymap: | $(BUILD)
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Iinclude \
 		src/keymap.c tests/keymap_host_test.c -o $(BUILD)/keymap-host-test
 	./$(BUILD)/keymap-host-test
+	$(HOST_CC) $(HOST_CFLAGS) -std=c11 -Iinclude \
+		src/line_edit.c tests/line_edit_host_test.c -o $(BUILD)/line-edit-host-test
+	./$(BUILD)/line-edit-host-test
 
 # Boot the kernel. Serial output is mirrored to your terminal.
 run: $(ISO)

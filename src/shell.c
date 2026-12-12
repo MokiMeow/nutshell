@@ -7,6 +7,7 @@
 #include "isr.h"
 #include "keyboard.h"
 #include "keymap.h"
+#include "line_edit.h"
 #include "kprintf.h"
 #include "pic.h"
 #include "pmm.h"
@@ -16,7 +17,6 @@
 #include "timer.h"
 #include "vga.h"
 
-#define SHELL_LINE_CAPACITY 128
 #define HISTORY_CAPACITY 8
 #define SHELL_MAX_ARGUMENTS 16
 #define KEYBOARD_STATUS_PORT 0x64
@@ -65,6 +65,12 @@ static void command_help(int argument_count, char **arguments) {
 
     for (size_t i = 0; i < command_count; i++)
         kprintf("%s - %s\n", commands[i].name, commands[i].help);
+    vga_set_color(VGA_LIGHT_GREEN, VGA_BLACK);
+    kprintf("\nEditing\n");
+    vga_set_color(VGA_LIGHT_GREY, VGA_BLACK);
+    kprintf("Left / Right   move one character     Home / End   jump to an edge\n");
+    kprintf("Backspace      erase on the left      Delete       erase on the right\n");
+    kprintf("Up / Down      browse history         Tab          complete a command\n");
 }
 
 static void command_echo(int argument_count, char **arguments) {
@@ -235,11 +241,10 @@ static size_t complete_command(char *line, size_t length) {
         return length;
     while (match[length]) {
         line[length] = match[length];
-        kprintf("%c", line[length]);
         length++;
     }
     line[length++] = ' ';
-    kprintf(" ");
+    line[length] = '\0';
     return length;
 }
 
@@ -264,60 +269,57 @@ static void remember_line(const char *line) {
         history_count++;
 }
 
-static size_t recall_line(char *line, size_t length, const char *saved) {
-    while (length > 0) {
-        kprintf("\b");
-        length--;
-    }
-    length = strlen(saved);
-    memcpy(line, saved, length + 1);
-    kprintf("%s", line);
-    return length;
+static void recall_line(struct edit_line *line, size_t distance) {
+    const char *saved = previous_line(distance);
+    line->length = strlen(saved);
+    line->cursor = line->length;
+    memcpy(line->text, saved, line->length + 1);
 }
 
-static void read_line(char *line) {
-    char draft[SHELL_LINE_CAPACITY];
-    size_t distance = 0;
-    size_t length = 0;
+static void redraw_line(const struct edit_line *before, const struct edit_line *line) {
+    /* Both output streams append at the end. Replay only the changed tail.
+     * Navigation alone moves the VGA cursor without touching the serial log. */
+    size_t shared = 0;
+    while (shared < before->length && shared < line->length
+            && before->text[shared] == line->text[shared])
+        shared++;
+    for (size_t i = shared; i < before->length; i++)
+        kprintf("\b");
+    if (shared < line->length)
+        kprintf("%s", line->text + shared);
+    vga_input_cursor(line->length - line->cursor);
+}
 
+static void read_line(char *output) {
+    struct edit_line line = {0};
+    struct edit_line draft = {0};
+    size_t distance = 0;
+
+    vga_input_cursor(0);
     for (;;) {
         char character = keyboard_getchar();
-
+        struct edit_line before = line;
         if (character == '\n') {
-            line[length] = '\0';
+            memcpy(output, line.text, line.length + 1);
             kprintf("\n");
             return;
         }
         if (character == KEYMAP_UP && distance < history_count) {
-            if (distance == 0) {
-                memcpy(draft, line, length);
-                draft[length] = '\0';
-            }
-            distance++;
-            length = recall_line(line, length, previous_line(distance));
-            continue;
+            if (distance == 0)
+                draft = line;
+            recall_line(&line, ++distance);
+        } else if (character == KEYMAP_DOWN && distance > 0) {
+            if (--distance == 0)
+                line = draft;
+            else
+                recall_line(&line, distance);
+        } else if (character == '\t' && line.cursor == line.length) {
+            line.length = complete_command(line.text, line.length);
+            line.cursor = line.length;
+        } else {
+            edit_key(&line, character);
         }
-        if (character == KEYMAP_DOWN && distance > 0) {
-            distance--;
-            length = recall_line(line, length, distance ? previous_line(distance) : draft);
-            continue;
-        }
-        if (character == '\t') {
-            length = complete_command(line, length);
-            continue;
-        }
-        if (character == '\b') {
-            if (length > 0) {
-                length--;
-                kprintf("\b");
-            }
-            continue;
-        }
-        if (character >= ' ' && character <= '~'
-                && length + 1 < SHELL_LINE_CAPACITY) {
-            line[length++] = character;
-            kprintf("%c", character);
-        }
+        redraw_line(&before, &line);
     }
 }
 
@@ -325,7 +327,9 @@ void shell_run(void) {
     char line[SHELL_LINE_CAPACITY];
 
     for (;;) {
+        vga_set_color(VGA_LIGHT_CYAN, VGA_BLACK);
         kprintf("nutshell> ");
+        vga_set_color(VGA_LIGHT_GREY, VGA_BLACK);
         read_line(line);
         remember_line(line);
         dispatch(line);

@@ -7,8 +7,15 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "io.h"
 #include "vga.h"
 
+#define CRTC_INDEX 0x3D4
+#define CRTC_DATA 0x3D5
+#define CRTC_CURSOR_START 0x0A
+#define CRTC_CURSOR_DISABLED 0x20
+#define CRTC_CURSOR_HIGH 0x0E
+#define CRTC_CURSOR_LOW 0x0F
 #define VGA_ADDR 0xB8000
 #define VGA_COLS 80
 #define VGA_ROWS 25
@@ -68,4 +75,18 @@ void vga_putc(char c) {
 void vga_puts(const char *s) {
     for (; *s; s++)
         vga_putc(*s);
+}
+
+void vga_input_cursor(size_t before_end) {
+    /* The software position remains at the end of the line. Subtract in
+     * cells so wrapped input still works after a scroll at the bottom. */
+    size_t end = row * VGA_COLS + col;
+    size_t position = before_end <= end ? end - before_end : 0;
+
+    outb(CRTC_INDEX, CRTC_CURSOR_START);
+    outb(CRTC_DATA, inb(CRTC_DATA) & (uint8_t)~CRTC_CURSOR_DISABLED);
+    outb(CRTC_INDEX, CRTC_CURSOR_HIGH);
+    outb(CRTC_DATA, (uint8_t)(position >> 8));
+    outb(CRTC_INDEX, CRTC_CURSOR_LOW);
+    outb(CRTC_DATA, (uint8_t)position);
 }

@@ -7,6 +7,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Edit commands in place with Left, Right, Home, End and Delete. Keep the cursor position when returning to a draft.
 - Recall the last eight commands with Up and Down and restore unfinished input.
 - Complete unique commands with Tab at the interactive prompt.
 - Bound COM1 transmit waits and report dropped bytes with `serialstats`.

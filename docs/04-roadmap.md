@@ -55,6 +55,7 @@ compatibility choices and remaining boundaries.
 
 ## Stretch goals (after v1.0.0: optional, not required)
 
+- [x] In-place line editing with a movable VGA cursor and wrapped input.
 - [x] Up/Down command history, draft restoration and Tab completion.
 - A tiny in-RAM filesystem with `ls` / `cat` over baked-in files.
 - Higher-half kernel mapping.

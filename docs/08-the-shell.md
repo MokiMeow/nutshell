@@ -69,8 +69,8 @@ array (fixed max args), null-terminate each token in place. No quoting, no pipes
 in v1: those are stretch goals.
 
 The implementation uses a 128-byte input line and at most 16 arguments.
-Backspace edits only when the line is non-empty, overlong printable input is
-ignored safely, and empty lines immediately produce another prompt.
+A full line ignores further insertions until a character is removed.
+An empty line immediately produces another prompt.
 
 ## Manual acceptance test
 
@@ -105,10 +105,18 @@ That 10-second clip is the headline of the whole project.
 - Quoting and simple argument parsing.
 - A tiny in-RAM filesystem with `ls`/`cat`.
 
+## Fix a typo in place
+
+Type `echo helo`, press Left, type `l` and press Enter. The result is
+`hello`. Enter submits the entire line wherever the cursor is. Use Home
+and End to jump between the edges. Backspace removes the character to
+the left of the cursor. Delete removes the character to its right.
+Movement and deletion stop at the edges of the input.
+
 ## Recall a command
 
 Type `echo one`, press Enter, then type `echo two` without submitting.
-Up recalls `echo one`. Down restores the unfinished `echo two`. Edit the
+Up recalls `echo one`. Down restores the unfinished `echo two` and its cursor position. Edit the
 line and press Enter when ready. Neither arrow runs a command.
 
 The shell keeps the eight most recent nonblank lines in RAM until reboot.
@@ -120,5 +128,5 @@ away discards those edits, and submitting saves the new text. Scripted
 ## Tab completion
 
 Type `ec` then Tab to complete `echo ` and enter your message. Tab only
-completes a unique command name. Empty lines, arguments and ambiguous
+completes a unique command name at the end of the line. Empty lines, arguments and ambiguous
 prefixes such as `me` stay unchanged. Enter still runs the command.

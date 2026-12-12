@@ -85,7 +85,9 @@ make test-interactive    # real PS/2 typing, editing, recovery, and fault tests
 
 You should see Nutshell boot into 64-bit long mode and print its banner.
 Use Tab to complete a unique command. Up recalls earlier commands and
-Down returns to the line you were typing.
+Down returns to your draft and its cursor position. Use Left, Right,
+Home and End to insert text anywhere. Backspace and Delete erase on
+either side of the cursor.
 At the prompt, use `help` for commands, `memfrag` to inspect contiguous
 free frames, `irqstats` for interrupt counts, and `serialstats` for serial
 output drops.
